@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StormBook — Скачать</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+            background-size: 200% 200%;
+            animation: gradientMove 10s ease infinite;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            text-align: center;
+            max-width: 450px;
+            width: 100%;
+            margin: auto;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 40px 30px;
+            border-radius: 24px;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255,255,255,0.02);
+        }
+
+        .logo-box {
+            position: relative;
+            margin-bottom: 20px;
+            display: inline-block;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .main-logo-img {
+            width: 130px;
+            height: 130px;
+            object-fit: cover;
+            border-radius: 28px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 12px 30px rgba(30, 27, 75, 0.6), 0 0 20px rgba(139, 92, 246, 0.15);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 5px;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle { color: #94a3b8; font-size: 1rem; margin-bottom: 35px; }
+
+        .btn {
+            display: flex; align-items: center; justify-content: center; gap: 12px;
+            width: 100%; padding: 16px; margin-bottom: 15px; border: none;
+            border-radius: 14px; font-size: 1.1rem; font-weight: 600;
+            text-decoration: none; transition: all 0.3s ease; cursor: pointer;
+        }
+
+        .btn-windows { background: #ffffff; color: #0f172a; }
+        .btn-windows:hover { background: #e2e8f0; transform: translateY(-4px); box-shadow: 0 10px 20px rgba(255, 255, 255, 0.15); }
+
+        .btn-android { background: #38bdf8; color: #0f172a; }
+        .btn-android:hover { background: #0ea5e9; transform: translateY(-4px); box-shadow: 0 10px 20px rgba(56, 189, 248, 0.25); }
+
+        .btn-events { background: #8b5cf6; color: #ffffff; }
+        .btn-events:hover { background: #7c3aed; transform: translateY(-4px); box-shadow: 0 10px 20px rgba(139, 92, 246, 0.25); }
+
+        .btn-main-site { background: transparent; color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.95rem; margin-top: 10px; }
+        .btn-main-site:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+        .btn span { font-size: 0.85rem; opacity: 0.7; font-weight: 400; }
+
+        /* --- МОДАЛЬНОЕ ОКНО --- */
+        .modal {
+            display: none; position: fixed; z-index: 100; left: 0; top: 0;
+            width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px); justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal.show { display: flex; opacity: 1; }
+
+        .modal-content {
+            background: #1e293b; padding: 35px; border-radius: 20px; 
+            max-width: 750px; width: 95%; height: 80vh; 
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); position: relative;
+            transform: translateY(20px); transition: transform 0.3s ease;
+            display: flex; flex-direction: column; max-height: 90vh; 
+        }
+        .modal.show .modal-content { transform: translateY(0); }
+        .close-btn { position: absolute; top: 15px; right: 20px; color: #94a3b8; font-size: 28px; cursor: pointer; transition: 0.2s; }
+        .close-btn:hover { color: #fff; }
+        .modal h2 { margin-bottom: 15px; color: #f8fafc; font-size: 1.5rem; text-align: center;}
+
+        .events-list { overflow-y: auto; text-align: left; margin-bottom: 20px; padding-right: 5px; flex-grow: 1; max-height: 100%; }
+        .events-list::-webkit-scrollbar { width: 6px; }
+        .events-list::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+
+        .event-item { background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 12px; margin-bottom: 12px; border-left: 4px solid #8b5cf6; position: relative; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+        .event-date { font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; font-weight: 600;}
+        .event-text { font-size: 1rem; color: #e2e8f0; line-height: 1.4; margin-bottom: 8px;}
+        .event-img { width: 100%; max-height: 420px; object-fit: cover; border-radius: 10px; margin-top: 10px; border: 1px solid rgba(255, 255, 255, 0.1); display: none; }
+
+        .event-actions { display: none; gap: 8px; margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; }
+        .action-btn { background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; transition: 0.2s; }
+        .action-btn.edit:hover { background: #3b82f6; }
+        .action-btn.delete:hover { background: #ef4444; }
+        .admin-panel-btn { background: transparent; color: #94a3b8; border: 1px dashed #475569; padding: 12px; width: 100%; border-radius: 10px; cursor: pointer; font-weight: bold; transition: 0.2s; margin-top: 5px; }
+        .admin-panel-btn:hover { background: rgba(255,255,255,0.05); color: #fff; border-color: #94a3b8;}
+
+        .admin-form { display: none; flex-direction: column; gap: 10px; background: rgba(255, 255, 255, 0.03); padding: 15px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 15px; text-align: left; }
+        .admin-form h3 { font-size: 1.1rem; color: #10b981; margin-bottom: 5px; }
+        .admin-form input, .admin-form textarea { width: 100%; background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 8px; color: #fff; font-size: 0.95rem; outline: none; }
+        .admin-form input:focus, .admin-form textarea:focus { border-color: #8b5cf6; }
+        .admin-form label { display: inline-block; background: #475569; color: white; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; text-align: center; transition: 0.2s; }
+        .admin-form label:hover { background: #64748b; }
+        .form-buttons { display: flex; gap: 10px; margin-top: 5px; }
+        .form-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .form-btn.save { background: #10b981; color: #fff; }
+        .form-btn.cancel { background: #475569; color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="logo-box">
+            <img src="logo.jpg" alt="StormBook Logo" class="main-logo-img">
+        </div>
+        
+        <h1>StormBook</h1>
+        <p class="subtitle">Официальные сборки для Погодной Банды</p>
+
+        <a href="ССЫЛКА_НА_ТВОЙ_ОБЛАЧНЫЙ_ДИСК_ИЛИ_ТГ_С_EXE" class="btn btn-windows" target="_blank">
+            💻 Скачать для Windows <span>(171 МБ)</span>
+        </a>
+
+        <a href="ССЫЛКА_НА_ТВОЙ_ОБЛАЧНЫЙ_ДИСК_ИЛИ_ТГ_С_APK" class="btn btn-android" target="_blank">
+            🤖 Скачать для Android <span>(4.9 МБ)</span>
+        </a>
+
+        <button id="openEventsBtn" class="btn btn-events">
+            📅 Доска Ивентов
+        </button>
+
+        <a href="ССЫЛКА_НА_ОСНОВНОЙ_САЙТ" class="btn btn-main-site" target="_blank">
+            ← Перейти на основной сайт
+        </a>
+    </div> 
+
+    <div id="eventsModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="closeEventsBtn">&times;</span>
+            <h2>Доска Ивентов</h2>
+            
+            <div class="admin-form" id="adminForm">
+                <h3 id="formTitle">➕ Новый Ивент</h3>
+                <input type="text" id="inputDate" placeholder="Дата (например: 15 Июня)">
+                <textarea id="inputText" rows="3" placeholder="Описание события..."></textarea>
+                
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <label for="fileInputBtn">📁 Выбрать картинку</label>
+                    <input type="file" id="fileInputBtn" accept="image/*" style="display: none;">
+                    <span id="fileNameLabel" style="font-size: 0.8rem; color: #94a3b8;">Файл не выбран</span>
+                </div>
+
+                <div class="form-buttons">
+                    <button class="form-btn save" id="saveFormBtn">Сохранить</button>
+                    <button class="form-btn cancel" id="cancelFormBtn">Отмена</button>
+                </div>
+            </div>
+
+            <div class="events-list" id="eventsListContainer"></div>
+
+            <button class="admin-panel-btn" id="adminBtn">⚙️ Войти как Admin</button>
+        </div>
+    </div>
+
+    <script>
+        const BASE_DB_URL = "https://sqisystem-default-rtdb.europe-west1.firebasedatabase.app/events";
+        const ADMIN_PASSWORD = "123"; 
+
+        let isAdmin = sessionStorage.getItem('stormbook_admin') === 'true';
+        let currentEditId = null; 
+        let uploadedImgBase64 = ""; 
+
+        const modal = document.getElementById('eventsModal');
+        const openBtn = document.getElementById('openEventsBtn');
+        const closeBtn = document.getElementById('closeEventsBtn');
+        const adminBtn = document.getElementById('adminBtn');
+        const eventsContainer = document.getElementById('eventsListContainer');
+        
+        const adminForm = document.getElementById('adminForm');
+        const formTitle = document.getElementById('formTitle');
+        const inputDate = document.getElementById('inputDate');
+        const inputText = document.getElementById('inputText');
+        const fileInput = document.getElementById('fileInputBtn');
+        const fileNameLabel = document.getElementById('fileNameLabel');
+        const saveFormBtn = document.getElementById('saveFormBtn');
+        const cancelFormBtn = document.getElementById('cancelFormBtn');
+
+        openBtn.addEventListener('click', () => { modal.classList.add('show'); updateAdminUI(); loadEvents(); });
+        closeBtn.addEventListener('click', () => { modal.classList.remove('show'); closeForm(); });
+        window.addEventListener('click', (e) => { if (e.target === modal) { modal.classList.remove('show'); closeForm(); } });
+
+        function updateAdminUI() {
+            if (isAdmin) {
+                adminBtn.textContent = "➕ Создать ивент";
+                adminBtn.style.borderColor = "#10b981";
+                adminBtn.style.color = "#10b981";
+            } else {
+                adminBtn.textContent = "⚙️ Войти как Админ";
+                adminBtn.style.borderColor = "#475569";
+                adminBtn.style.color = "#94a3b8";
+            }
+        }
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                if (file.size > 1.5 * 1024 * 1024) {
+                    alert("Файл слишком большой! Лимит 1.5 МБ.");
+                    fileInput.value = "";
+                    fileNameLabel.textContent = "Файл не выбран";
+                    return;
+                }
+                fileNameLabel.textContent = file.name;
+                
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => { uploadedImgBase64 = reader.result; };
+            }
+        });
+
+        function closeForm() {
+            adminForm.style.display = "none";
+            inputDate.value = "";
+            inputText.value = "";
+            fileInput.value = "";
+            fileNameLabel.textContent = "Файл не выбран";
+            uploadedImgBase64 = "";
+            currentEditId = null;
+        }
+
+        cancelFormBtn.addEventListener('click', closeForm);
+
+        adminBtn.addEventListener('click', () => {
+            if (!isAdmin) {
+                const pass = prompt("Введите пароль администратора:");
+                if (pass === ADMIN_PASSWORD) {
+                    isAdmin = true;
+                    sessionStorage.setItem('stormbook_admin', 'true');
+                    updateAdminUI();
+                    loadEvents();
+                } else if (pass !== null) {
+                    alert("Неверный пароль!");
+                }
+                return;
+            }
+            formTitle.textContent = "➕ Новый Ивент";
+            currentEditId = null;
+            adminForm.style.display = "flex";
+        });
+
+        saveFormBtn.addEventListener('click', async () => {
+            const date = inputDate.value.trim();
+            const text = inputText.value.trim();
+
+            if (!date || !text) {
+                alert("Заполните дату и описание!");
+                return;
+            }
+
+            saveFormBtn.textContent = "Сохранение...";
+            saveFormBtn.disabled = true;
+
+            try {
+                if (currentEditId) {
+                    const updateData = { date: date, text: text };
+                    if (uploadedImgBase64) updateData.imgData = uploadedImgBase64;
+
+                    await fetch(`${BASE_DB_URL}/${currentEditId}.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updateData)
+                    });
+                } else {
+                    await fetch(`${BASE_DB_URL}.json`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            date: date,
+                            text: text,
+                            imgData: uploadedImgBase64,
+                            timestamp: Date.now()
+                        })
+                    });
+                }
+                closeForm();
+                loadEvents();
+            } catch (err) {
+                alert("Ошибка соединения с базой!");
+            } finally {
+                saveFormBtn.textContent = "Сохранить";
+                saveFormBtn.disabled = false;
+            }
+        });
+
+        async function loadEvents() {
+            eventsContainer.innerHTML = '<p style="color: #94a3b8; text-align: center;">Загрузка ⚡...</p>';
+            try {
+                const response = await fetch(`${BASE_DB_URL}.json`);
+                const data = await response.json();
+                eventsContainer.innerHTML = '';
+                
+                if (!data) {
+                    eventsContainer.innerHTML = '<p style="color: #94a3b8; text-align: center;">Пока нет активных ивентов.</p>';
+                    return;
+                }
+
+                const eventsArray = Object.keys(data).map(key => ({ id: key, ...data[key] }));
+                eventsArray.sort((a, b) => b.timestamp - a.timestamp);
+
+                eventsArray.forEach(event => {
+                    const imgHtml = event.imgData ? `<img src="${event.imgData}" class="event-img" style="display: block;">` : '';
+                    const actionsStyle = isAdmin ? "display: flex;" : "display: none;";
+
+                    eventsContainer.innerHTML += `
+                        <div class="event-item">
+                            <div class="event-date">${event.date}</div>
+                            <div class="event-text">${event.text}</div>
+                            ${imgHtml}
+                            <div class="event-actions" style="${actionsStyle}">
+                                <button class="action-btn edit" onclick="startEdit('${event.id}', '${event.date}', \`${event.text.replace(/`/g, '\\`').replace(/\n/g, '\\n')}\`)">✏️ Ред.</button>
+                                <button class="action-btn delete" onclick="deleteEvent('${event.id}')">🗑️ Удал.</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                eventsContainer.innerHTML = '<p style="color: #ef4444; text-align: center;">Ошибка базы данных.</p>';
+            }
+        }
+
+        window.deleteEvent = async function(id) {
+            if (!confirm("Точно удалить этот ивент?")) return;
+            try {
+                await fetch(`${BASE_DB_URL}/${id}.json`, { method: 'DELETE' });
+                loadEvents();
+            } catch (err) { alert("Ошибка удаления!"); }
+        };
+
+        window.startEdit = function(id, date, text) {
+            currentEditId = id;
+            formTitle.textContent = "✏️ Редактировать Ивент";
+            inputDate.value = date;
+            inputText.value = text;
+            uploadedImgBase64 = ""; 
+            fileNameLabel.textContent = "Оставьте пустым, чтобы не менять фото";
+            adminForm.style.display = "flex";
+            adminForm.scrollIntoView({ behavior: 'smooth' });
+        };
+    </script>
+</body>
+</html>

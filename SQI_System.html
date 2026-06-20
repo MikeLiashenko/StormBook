@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <title>StormBook</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
+    <script src="https://meet.jit.si/external_api.js"></script>
+
+    <style>
+        /* БАЗОВЫЕ НАСТРОЙКИ ДЛЯ МОБИЛЬНОГО ПРИЛОЖЕНИЯ */
+        * {
+            /* Убираем серое мерцание при нажатии на кнопки (очень важно для Android/iOS) */
+            -webkit-tap-highlight-color: transparent; 
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #1a1a24;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            /* ДОБАВЛЕНО: Безопасные зоны для iPhone (челка и полоса внизу) */
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            
+            /* ДОБАВЛЕНО: Запрет выделения текста (чтобы интерфейс ощущался как нативное приложение) */
+            -webkit-user-select: none;
+            user-select: none;
+            
+            /* ДОБАВЛЕНО: Убираем браузерный отскок при скролле вверх/вниз */
+            overscroll-behavior-y: none; 
+        }
+
+        .app-container { 
+            width: 100%; 
+            max-width: 500px; 
+            position: relative; 
+            /* Добавим внутренние отступы, чтобы контент не прилипал к краям экрана */
+            padding: 15px; 
+        }
+
+        h2 { 
+            text-align: center; 
+            color: #38bdf8; 
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.3); 
+            margin-top: 10px; 
+        }
+
+        .screen { 
+            display: none; 
+            background: #252538; 
+            padding: 20px; 
+            border-radius: 16px; 
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4); 
+            width: 100%;
+        }
+
+        .screen.active { 
+            display: block; 
+        }
+
+        .form-group { 
+            margin-bottom: 15px; 
+        }
+
+        label { 
+            display: block; 
+            font-size: 13px; 
+            color: #94a3b8; 
+            margin-bottom: 5px; 
+            text-transform: uppercase; 
+        }
+
+        input, select, textarea { 
+            width: 100%; 
+            padding: 12px; 
+            background: #1a1a24; 
+            border: 1px solid #475569; 
+            color: white; 
+            border-radius: 8px; 
+            font-size: 16px; /* ВАЖНО: 16px предотвращает автозум на iOS при фокусе */
+            font-family: inherit; 
+            
+            /* ДОБАВЛЕНО: Включаем выделение текста обратно только для полей ввода */
+            -webkit-user-select: auto;
+            user-select: auto;
+        }
+
+        /* --- ОСТАЛЬНЫЕ ТВОИ СТИЛИ БЕЗ ИЗМЕНЕНИЙ, ОНИ НОРМАЛЬНЫЕ --- */
+        
+        .file-input-wrapper { 
+            position: relative; 
+            overflow: hidden; 
+            display: inline-block; 
+            width: 100%; 
+        }
+
+        .file-input-btn { 
+            border: 1px dashed #38bdf8; 
+            color: #38bdf8; 
+            background: rgba(56, 189, 248, 0.05); 
+            padding: 12px; 
+            border-radius: 8px; 
+            font-weight: bold; 
+            text-align: center; 
+            cursor: pointer; 
+            display: block; 
+        }
+
+        .file-input-wrapper input[type=file] { 
+            font-size: 100px; 
+            position: absolute; 
+            left: 0; 
+            top: 0; 
+            opacity: 0; 
+            cursor: pointer; 
+        }
+
+        .btn { 
+            width: 100%; 
+            padding: 14px; 
+            background: #38bdf8; 
+            color: #1a1a24; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin-top: 10px; 
+            text-transform: uppercase; 
+        }
+
+        .btn-cheat { 
+            background: #ef4444; 
+            color: white; 
+            margin-top: 15px; 
+            font-size: 13px; 
+            padding: 8px; 
+        }
+
+        .btn-secondary { 
+            background: #34d399; 
+            color: #1a1a24; 
+            margin-top: 15px; 
+        }
+        
+        .link-text { 
+            text-align: center; 
+            margin-top: 15px; 
+            font-size: 14px; 
+            color: #94a3b8; 
+        }
+
+        .header-bar { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 15px; 
+            border-bottom: 1px solid #475569; 
+            padding-bottom: 10px; 
+        }
+
+        .user-info { 
+            font-weight: bold; 
+            color: #34d399; 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+        }
+
+        .logout-btn { 
+            background: #ef4444; 
+            color: white; 
+            border: none; 
+            padding: 5px 10px; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-size: 12px; 
+        }
+
+        .balance-badge { 
+            background: #f59e0b; 
+            color: #1a1a24; 
+            padding: 3px 8px; 
+            border-radius: 12px; 
+            font-weight: bold; 
+            font-size: 13px; 
+            cursor: pointer; 
+        }
+
+        .nav-tabs { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 6px; 
+            margin-bottom: 20px; 
+            width: 100%; 
+        }
+
+        .tab-btn { 
+            flex: 1 1 22%; 
+            padding: 10px 4px; 
+            background: #1a1a24; 
+            border: 1px solid #475569; 
+            color: #94a3b8; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            text-transform: uppercase; 
+            font-size: 10px; 
+            text-align: center; 
+        }
+
+        .tab-btn.active { 
+            background: #38bdf8; 
+            color: #1a1a24; 
+            border-color: #38bdf8; 
+        }
+
+        
+
+        .adr-row { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            background: #1a1a24; 
+            padding: 10px; 
+            border-radius: 8px; 
+            border: 1px solid #475569; 
+        }
+
+        .adr-btn { 
+            background: #38bdf8; 
+            color: #1a1a24; 
+            border: none; 
+            width: 40px; 
+            height: 40px; 
+            border-radius: 50%; 
+            font-size: 20px; 
+            font-weight: bold; 
+            cursor: pointer; 
+        }
+
+        .adr-btn:disabled { 
+            opacity: 0.2; 
+        }
+
+        .adr-val { 
+            font-size: 22px; 
+            font-weight: bold; 
+            color: #f59e0b; 
+        }
+        
+        .leader-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            font-size: 15px; 
+            margin-top: 10px; 
+        }
+
+        .leader-table th { 
+            color: #94a3b8; 
+            text-transform: uppercase; 
+            font-size: 11px; 
+            padding: 12px 8px; 
+            text-align: left; 
+            border-bottom: 1px solid #475569; 
+        }
+
+        .leader-table td { 
+            padding: 14px 8px; 
+            border-bottom: 1px solid #2d2d3f; 
+            vertical-align: middle; 
+        }
+
+        .hunter-link { 
+            color: #38bdf8; 
+            cursor: pointer; 
+            text-decoration: underline; 
+        }
+
+        .leader-avatar { 
+            width: 34px; 
+            height: 34px; 
+            border-radius: 50%; 
+            object-fit: cover; 
+            border: 1px solid #38bdf8; 
+            background: #252538; 
+            flex-shrink: 0; 
+        }
+
+        .tournament-card { 
+            background: #1a1a24; 
+            border: 1px solid #475569; 
+            border-radius: 12px; 
+            padding: 15px; 
+            margin-bottom: 15px; 
+            position: relative; 
+        }
+
+        .tournament-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 8px; 
+        }
+
+        .tournament-title { 
+            font-weight: bold; 
+            font-size: 16px; 
+            color: #38bdf8; 
+            text-transform: uppercase; 
+        }
+
+        .tournament-meta { 
+            font-size: 12px; 
+            color: #94a3b8; 
+            margin-bottom: 8px; 
+            display: flex; 
+            gap: 15px; 
+        }
+
+        .profile-card { 
+            background: #1a1a24; 
+            border: 1px solid #475569; 
+            border-radius: 12px; 
+            padding: 18px; 
+            margin-bottom: 20px; 
+            display: flex; 
+            gap: 15px; 
+            align-items: center; 
+        }
+
+        .profile-avatar { 
+            width: 80px; 
+            height: 80px; 
+            border-radius: 50%; 
+            object-fit: cover; 
+            background: #252538; 
+            border: 2px solid #38bdf8; 
+            flex-shrink: 0; 
+        }
+
+        .profile-details { 
+            flex-grow: 1; 
+            min-width: 0; 
+        }
+
+        .profile-name { 
+            font-weight: bold; 
+            font-size: 18px; 
+            color: #34d399; 
+            margin-bottom: 6px; 
+            text-transform: uppercase; 
+        }
+
+        .profile-desc { 
+            font-size: 14px; 
+            color: #94a3b8; 
+            line-height: 1.4; 
+            word-wrap: break-word; 
+        }
+
+        .stats-panel { 
+            background: #1a1a24; 
+            border: 1px dashed #38bdf8; 
+            border-radius: 12px; 
+            padding: 15px; 
+            margin-top: 20px; 
+        }
+
+        .stats-title { 
+            font-size: 14px; 
+            font-weight: bold; 
+            color: #38bdf8; 
+            text-transform: uppercase; 
+            margin-bottom: 10px; 
+            text-align: center; 
+        }
+
+        .stats-row { 
+            display: flex; 
+            justify-content: space-between; 
+            font-size: 14px; 
+            margin-bottom: 6px; 
+        }
+        
+        .log-list { 
+            margin-top: 25px; 
+            gap: 10px; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        .log-item { 
+            background: #1a1a24; 
+            border-left: 5px solid #38bdf8; 
+            padding: 15px; 
+            border-radius: 8px; 
+            position: relative; 
+        }
+
+        .delete-log { 
+            position: absolute; 
+            right: 15px; 
+            top: 15px; 
+            color: #ef4444; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 18px; 
+            line-height: 1; 
+        }
+
+        .storm-preview-img { 
+            width: 100%; 
+            max-height: 180px; 
+            object-fit: cover; 
+            border-radius: 6px; 
+            margin-top: 10px; 
+            border: 1px solid #475569; 
+        }
+
+        .cloud-status { 
+            text-align: center; 
+            font-size: 12px; 
+            color: #34d399; 
+            margin-top: 10px; 
+            font-weight: bold; 
+        }
+
+        .chat-sub-tabs { 
+            display: flex; 
+            gap: 4px; 
+            margin-bottom: 15px; 
+            background: #1a1a24; 
+            padding: 5px; 
+            border-radius: 8px; 
+        }
+
+        .chat-sub-btn { 
+            flex: 1; 
+            padding: 8px 2px; 
+            border: none; 
+            background: transparent; 
+            color: #94a3b8; 
+            cursor: pointer; 
+            font-size: 11px; 
+            font-weight: bold; 
+            text-transform: uppercase; 
+            border-radius: 6px; 
+        }
+
+        .chat-sub-btn.active { 
+            background: #252538; 
+            color: #38bdf8; 
+        }
+
+        .chat-box { 
+            height: 300px; 
+            overflow-y: auto; 
+            background: #1a1a24; 
+            border: 1px solid #475569; 
+            border-radius: 8px; 
+            padding: 10px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+            margin-bottom: 10px; 
+            position: relative; 
+        }
+        
+        .msg-wrapper { 
+            display: flex; 
+            gap: 8px; 
+            align-items: flex-start; 
+            max-width: 85%; 
+            align-self: flex-start; 
+            user-select: none; 
+            -webkit-user-select: none; 
+        }
+
+        .msg-wrapper.my-wrapper { 
+            align-self: flex-end; 
+            flex-direction: row-reverse; 
+        }
+
+        .chat-user-ava { 
+            width: 30px; 
+            height: 30px; 
+            border-radius: 50%; 
+            object-fit: cover; 
+            border: 1px solid #475569; 
+            background: #252538; 
+            flex-shrink: 0; 
+        }
+        
+        .msg-item { 
+            font-size: 14px; 
+            line-height: 1.4; 
+            background: #252538; 
+            padding: 8px 12px; 
+            border-radius: 8px; 
+            word-wrap: break-word; 
+            width: 100%; 
+            transition: background 0.15s; 
+        }
+
+        .msg-wrapper.my-wrapper .msg-item { 
+            background: rgba(56, 189, 248, 0.15); 
+            border-right: 3px solid #38bdf8; 
+        }
+
+        .msg-wrapper.pressing .msg-item { 
+            background: rgba(239, 68, 68, 0.2) !important; 
+        }
+
+        .msg-author { 
+            font-weight: bold; 
+            font-size: 11px; 
+            color: #38bdf8; 
+            text-transform: uppercase; 
+            margin-bottom: 4px; 
+        }
+        
+        .chat-media-preview, .msg-item audio { 
+            width: 100%; 
+            max-width: 100%; 
+            border-radius: 6px; 
+            margin-top: 6px; 
+            display: block; 
+            border: 1px solid #475569; 
+        }
+
+        .msg-item audio { 
+            border: none; 
+        }
+
+        .siren-btn { 
+            background: #ef4444; 
+            color: white; 
+            border: none; 
+            border-radius: 50%; 
+            width: 30px; 
+            height: 30px; 
+            font-size: 14px; 
+            cursor: pointer; 
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); 
+            display: inline-flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+
+        .siren-btn:active { 
+            transform: scale(0.9); 
+        }
+
+        #msgContextMenu { 
+            position: fixed; 
+            z-index: 9999; 
+            background: #2d2d45; 
+            border: 1px solid #475569; 
+            border-radius: 12px; 
+            padding: 6px; 
+            min-width: 180px; 
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6); 
+            display: none; 
+            animation: menuPop 0.15s ease; 
+        }
+
+        @keyframes menuPop { 
+            from { opacity: 0; transform: scale(0.9); } 
+            to { opacity: 1; transform: scale(1); } 
+        }
+
+        #msgContextMenu button { 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            width: 100%; 
+            padding: 10px 14px; 
+            background: none; 
+            border: none; 
+            color: #e2e8f0; 
+            font-size: 14px; 
+            font-weight: bold; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            text-align: left; 
+        }
+
+        #msgContextMenu button:hover { 
+            background: rgba(255,255,255,0.08); 
+        }
+
+        #msgContextMenu .ctx-delete { 
+            color: #ef4444; 
+        }
+
+        #msgContextMenu .ctx-divider { 
+            height: 1px; 
+            background: #475569; 
+            margin: 4px 0; 
+        }
+        
+        .hunter-list { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 6px; 
+            max-height: 220px; 
+            overflow-y: auto; 
+            margin-bottom: 10px; 
+        }
+
+        .hunter-list-item { 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            background: #1a1a24; 
+            border: 1px solid #475569; 
+            border-radius: 10px; 
+            padding: 8px 12px; 
+            cursor: pointer; 
+            transition: border-color 0.15s, background 0.15s; 
+        }
+
+        .hunter-list-item:hover, .hunter-list-item.active-chat { 
+            border-color: #38bdf8; 
+            background: rgba(56,189,248,0.08); 
+        }
+
+        .hunter-list-item img { 
+            width: 34px; 
+            height: 34px; 
+            border-radius: 50%; 
+            object-fit: cover; 
+            border: 1px solid #475569; 
+            flex-shrink: 0; 
+        }
+
+        .hunter-list-name { 
+            font-weight: bold; 
+            font-size: 13px; 
+            text-transform: uppercase; 
+            color: #e2e8f0; 
+        }
+
+        .hunter-list-sub { 
+            font-size: 11px; 
+            color: #64748b; 
+            margin-top: 2px; 
+        }
+
+        .room-list { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 8px; 
+            margin-bottom: 12px; 
+        }
+
+        .room-list-item { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            background: #1a1a24; 
+            border: 1px solid #475569; 
+            border-radius: 10px; 
+            padding: 10px 12px; 
+        }
+
+        .room-list-item.active-room { 
+            border-color: #38bdf8; 
+            background: rgba(56,189,248,0.08); 
+        }
+
+        .room-list-name { 
+            font-weight: bold; 
+            font-size: 13px; 
+            color: #e2e8f0; 
+        }
+
+        .room-list-meta { 
+            font-size: 11px; 
+            color: #64748b; 
+            margin-top: 2px; 
+        }
+
+        .room-join-btn { 
+            background: #38bdf8; 
+            color: #1a1a24; 
+            border: none; 
+            padding: 6px 14px; 
+            border-radius: 6px; 
+            font-weight: bold; 
+            font-size: 12px; 
+            cursor: pointer; 
+            white-space: nowrap; 
+            flex-shrink: 0; 
+        }
+
+        .room-join-btn.in-room { 
+            background: #34d399; 
+            cursor: default; 
+        }
+
+        .create-room-form { 
+            background: #1a1a24; 
+            border: 1px dashed #475569; 
+            border-radius: 10px; 
+            padding: 12px; 
+            margin-bottom: 10px; 
+        }
+
+        .create-room-form input { 
+            padding: 8px 10px; 
+            font-size: 14px; 
+            margin-bottom: 6px; 
+        }
+
+        .section-label { 
+            font-size: 11px; 
+            color: #64748b; 
+            text-transform: uppercase; 
+            font-weight: bold; 
+            margin-bottom: 6px; 
+            letter-spacing: 1px; 
+        }
+
+        #editModal { 
+            display: none; 
+            position: fixed; 
+            inset: 0; 
+            z-index: 10000; 
+            background: rgba(0,0,0,0.7); 
+            align-items: center; 
+            justify-content: center; 
+            padding: 20px; 
+            box-sizing: border-box; 
+        }
+
+        #editModal.open { 
+            display: flex; 
+        }
+
+        #editModalBox { 
+            background: #2d2d45; 
+            border: 1px solid #475569; 
+            border-radius: 16px; 
+            padding: 20px; 
+            width: 100%; 
+            max-width: 420px; 
+            box-shadow: 0 8px 40px rgba(0,0,0,0.7); 
+            animation: menuPop 0.15s ease; 
+        }
+
+        #editModalBox textarea { 
+            width: 100%; 
+            min-height: 80px; 
+            background: #1a1a24; 
+            border: 1px solid #38bdf8; 
+            color: white; 
+            border-radius: 8px; 
+            padding: 10px; 
+            font-size: 15px; 
+            font-family: inherit; 
+            resize: vertical; 
+            box-sizing: border-box; 
+        }
+
+        .edit-modal-title { 
+            font-size: 13px; 
+            color: #94a3b8; 
+            text-transform: uppercase; 
+            font-weight: bold; 
+            margin-bottom: 10px; 
+        }
+
+        .edit-modal-btns { 
+            display: flex; 
+            gap: 8px; 
+            margin-top: 12px; 
+        }
+
+        .edit-modal-btns button { 
+            flex: 1; 
+            padding: 10px; 
+            border: none; 
+            border-radius: 8px; 
+            font-weight: bold; 
+            font-size: 14px; 
+            cursor: pointer; 
+        }
+
+        .edit-save-btn { 
+            background: #38bdf8; 
+            color: #1a1a24; 
+        }
+
+        .edit-cancel-btn { 
+            background: #475569; 
+            color: white; 
+        }
+
+        .msg-edited-tag { 
+            font-size: 10px; 
+            color: #64748b; 
+            margin-top: 4px; 
+            font-style: italic; 
+        }
+
+        @keyframes msgShake { 
+            0%, 100% { transform: translateX(0); } 
+            25% { transform: translateX(-3px); } 
+            75% { transform: translateX(3px); } 
+        }
+
+        .msg-wrapper.shaking { 
+            animation: msgShake 0.3s ease; 
+        }
+
+        /* Цвета редкостей */
+        .color-gray { color: #94a3b8 !important; border-color: #94a3b8 !important; }
+        .color-blue { color: #38bdf8 !important; border-color: #38bdf8 !important; }
+        .color-purple { color: #a855f7 !important; border-color: #a855f7 !important; text-shadow: 0 0 5px rgba(168,85,247,0.5); }
+        .color-gold { color: #f59e0b !important; border-color: #f59e0b !important; text-shadow: 0 0 8px rgba(245,158,11,0.8); }
+        
+        /* ЗОЛОТОЙ ЦВЕТ С КОРОНОЙ ДЛЯ ЭКСКЛЮЗИВА */
+        .color-exclusive { 
+            color: #ffd700 !important; 
+            border-color: #ffd700 !important; 
+            text-shadow: 0 0 10px #ffd700, 0 0 20px #ff8c00; 
+            box-shadow: inset 0 0 15px rgba(255, 215, 0, 0.4), 0 0 15px rgba(255, 140, 0, 0.4);
+            position: relative;
+        }
+        .color-exclusive::before {
+            content: "👑";
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            text-shadow: 0 0 8px #ffd700;
+            z-index: 10;
+        }
+
+        .hunter-title { 
+            font-size: 9px; 
+            padding: 2px 4px; 
+            border: 1px solid; 
+            border-radius: 4px; 
+            margin-left: 5px; 
+            font-weight: bold; 
+        }
+
+        /* Магазин и Инвентарь */
+        .shop-case { 
+            background: #252538; 
+            border: 1px dashed; 
+            border-radius: 12px; 
+            padding: 15px; 
+            margin-bottom: 15px; 
+            text-align: center; 
+        }
+
+        .inventory-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            background: #252538; 
+            padding: 10px; 
+            border-radius: 8px; 
+            margin-bottom: 8px; 
+            border: 1px solid #475569; 
+        }
+        
+        /* Рынок */
+        .market-item { 
+            background: #252538; 
+            border: 1px solid #475569; 
+            border-radius: 12px; 
+            padding: 15px; 
+            margin-bottom: 15px; 
+        }
+
+        .market-img { 
+            width: 100%; 
+            height: 200px; 
+            object-fit: cover; 
+            border-radius: 8px; 
+            margin: 10px 0; 
+            border: 1px solid #475569; 
+        }
+
+        /* Анимация рулетки (ИСПРАВЛЕНА МАТЕМАТИКА) */
+        #rouletteModal, #dailyRouletteModal { 
+            display: none; 
+            position: fixed; 
+            inset: 0; 
+            background: rgba(0,0,0,0.9); 
+            z-index: 10000; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 20px; 
+        }
+
+        .roulette-container { 
+            width: 100%; 
+            max-width: 400px; 
+            height: 120px; 
+            background: #1a1a24; 
+            border: 2px solid #38bdf8; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            position: relative; 
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3); 
+        }
+
+        .roulette-pointer { 
+            position: absolute; 
+            left: 50%; 
+            top: 0; 
+            bottom: 0; 
+            width: 2px; 
+            background: #ef4444; 
+            transform: translateX(-50%); 
+            z-index: 10; 
+            box-shadow: 0 0 10px red; 
+        }
+
+        .roulette-track { 
+            display: flex; 
+            height: 100%; 
+            align-items: center; 
+            transition: transform 5s cubic-bezier(0.15, 0.9, 0.1, 1); 
+        }
+
+        .roulette-item { 
+            /* Фиксированные размеры для точной математики */
+            box-sizing: border-box;
+            width: 100px; 
+            min-width: 100px; 
+            max-width: 100px;
+            height: 100px; 
+            margin: 0 5px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            background: #252538; 
+            border: 2px solid; 
+            border-radius: 8px; 
+            font-size: 11px; 
+            text-align: center; 
+            font-weight: bold; 
+        }
+
+        .roulette-item-icon { 
+            font-size: 30px; 
+            margin-bottom: 5px; 
+        }
+        
+        /* Звонки */
+        #jitsiModal { 
+            display: none; 
+            position: fixed; 
+            inset: 0; 
+            background: #1a1a24; 
+            z-index: 15000; 
+            flex-direction: column; 
+        }
+
+        #jitsiContainer { 
+            flex-grow: 1; 
+            width: 100%; 
+        }
+
+        .jitsi-close { 
+            background: #ef4444; 
+            color: white; 
+            padding: 15px; 
+            text-align: center; 
+            font-weight: bold; 
+            cursor: pointer; 
+            text-transform: uppercase; 
+            font-size: 14px; 
+        }
+        
+        .active-call-banner { 
+            background: #10b981; 
+            color: white; 
+            padding: 12px; 
+            text-align: center; 
+            font-weight: bold; 
+            border-radius: 8px; 
+            margin-bottom: 10px; 
+            cursor: pointer; 
+            animation: pulseCall 2s infinite; 
+            display: none; 
+            text-transform: uppercase; 
+        }
+
+        @keyframes pulseCall { 
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 
+            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); } 
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } 
+        }
+
+        /* Переключатель языка */
+        .lang-switcher { 
+            position: absolute; 
+            top: 10px; 
+            right: 10px; 
+            z-index: 1000; 
+        }
+
+        .lang-switcher select { 
+            padding: 6px 10px; 
+            font-size: 12px; 
+            background: #252538; 
+            color: white; 
+            border: 1px solid #38bdf8; 
+            border-radius: 8px; 
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Админ панель */
+        .admin-section { 
+            background: #1a0000; 
+            border: 1px solid #ef4444; 
+            border-radius: 12px; 
+            padding: 15px; 
+            margin-bottom: 15px; 
+        }
+
+        .admin-section h3 { 
+            color: #ef4444; 
+            margin: 0 0 10px 0; 
+            font-size: 14px; 
+            text-transform: uppercase; 
+        }
+
+        .admin-user-row { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            background: #0d0d0d; 
+            padding: 8px; 
+            border-radius: 8px; 
+            margin-bottom: 6px; 
+            font-size: 13px; 
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="lang-switcher">
+    <select id="langSelect" onchange="changeLang(this.value)">
+        <option value="en" selected>🇺🇸 EN</option>
+        <option value="ru">🇷🇺 RU</option>
+        <option value="uk">🇺🇦 UK</option>
+    </select>
+</div>
+
+<div id="msgContextMenu">
+    <button onclick="startEditMessage()" data-i18n="edit_msg">✏️ Edit</button>
+    <div class="ctx-divider"></div>
+    <button class="ctx-delete" onclick="deleteSelectedMessage()" data-i18n="delete_msg">🗑️ Delete</button>
+</div>
+<div id="menuOverlay" style="display:none; position:fixed; inset:0; z-index:9998;" onclick="closeContextMenu()"></div>
+
+<div id="editModal">
+    <div id="editModalBox">
+        <div class="edit-modal-title" data-i18n="edit_title">✏️ Edit Message</div>
+        <textarea id="editMsgInput" placeholder="..."></textarea>
+        <div class="edit-modal-btns">
+            <button class="edit-cancel-btn" onclick="closeEditModal()" data-i18n="cancel">Cancel</button>
+            <button class="edit-save-btn" onclick="saveEditedMessage()" data-i18n="save">Save</button>
+        </div>
+    </div>
+</div>
+
+<div id="rouletteModal">
+    <h2 style="color: white; margin-bottom: 20px;" id="rouletteTitle" data-i18n="opening_case">Opening case...</h2>
+    <div class="roulette-container">
+        <div class="roulette-pointer"></div>
+        <div class="roulette-track" id="rouletteTrack">
+            </div>
+    </div>
+    <button class="btn" id="rouletteClaimBtn" style="max-width: 200px; display: none; margin-top: 30px;" onclick="closeRoulette()" data-i18n="claim_item">Claim Item</button>
+</div>
+
+<div id="dailyRouletteModal">
+    <h2 style="color: #f59e0b; margin-bottom: 20px;" id="dailyRouletteTitle" data-i18n="daily_wheel">Daily Reward Wheel</h2>
+    <div class="roulette-container" style="border-color: #f59e0b;">
+        <div class="roulette-pointer"></div>
+        <div class="roulette-track" id="dailyRouletteTrack">
+            </div>
+    </div>
+    <button class="btn" id="dailyRouletteClaimBtn" style="max-width: 200px; display: none; margin-top: 30px; background: #f59e0b;" onclick="closeDailyRoulette()" data-i18n="claim_reward">Claim Reward</button>
+</div>
+
+<div id="jitsiModal">
+    <div class="jitsi-close" onclick="endCall()" data-i18n="end_call">📞 Hang up and return</div>
+    <div id="jitsiContainer"></div>
+</div>
+
+
+<div class="app-container">
+
+    <div id="loginScreen" class="screen active">
+        <h2 data-i18n="login_header">Login (Weather Gang)</h2>
+        <div class="form-group">
+            <label data-i18n="hunter_callsign">Hunter Callsign</label>
+            <input type="text" id="loginUser" placeholder="Nickname">
+        </div>
+        <div class="form-group">
+            <label data-i18n="password">Password</label>
+            <input type="password" id="loginPass" placeholder="******">
+        </div>
+        <button class="btn" onclick="auth('login')" data-i18n="btn_login">Login</button>
+        <button class="btn btn-secondary" onclick="switchScreen('registerScreen')" data-i18n="btn_create_acc">Create Account</button>
+    </div>
+
+    <div id="registerScreen" class="screen">
+        <h2 data-i18n="reg_header">Gang Registration</h2>
+        <div class="form-group">
+            <label data-i18n="hunter_callsign">Hunter Callsign</label>
+            <input type="text" id="regUser" placeholder="e.g. Thunder, Vortex">
+        </div>
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="regEmail" placeholder="storm@chaser.com">
+        </div>
+        <div class="form-group">
+            <label data-i18n="password">Password</label>
+            <input type="password" id="regPass" placeholder="******">
+        </div>
+        <button class="btn" onclick="auth('register')" data-i18n="btn_register">Register</button>
+        <button class="btn btn-secondary" onclick="switchScreen('loginScreen')" data-i18n="btn_already_acc">Already in Gang? Login</button>
+    </div>
+
+    <div id="mainAppScreen" class="screen">
+        
+        <div class="header-bar">
+            <div class="user-info">
+                <span>⚡ <span data-i18n="hunter_prefix">Hunter:</span> <b id="currentHunter"></b></span>
+                <span class="balance-badge" id="userBalance" onclick="openDailyWheel()" title="Click to spin the wheel!">0 ⚡</span>
+            </div>
+            <button class="logout-btn" onclick="logout()" data-i18n="logout">Logout</button>
+        </div>
+
+        <div class="nav-tabs" id="mainNavTabs">
+            <button id="tabDiaryBtn" class="tab-btn active" onclick="switchTab('diary')" data-i18n="tab_diary">📝 Diary</button>
+            <button id="tabChatBtn" class="tab-btn" onclick="switchTab('chat')" data-i18n="tab_chat">📻 Radio</button>
+            <button id="tabShopBtn" class="tab-btn" onclick="switchTab('shop')" data-i18n="tab_shop">🛒 Shop</button>
+            <button id="tabMarketBtn" class="tab-btn" onclick="switchTab('market')" data-i18n="tab_market">📸 Market</button>
+            <button id="tabLeaderBtn" class="tab-btn" onclick="switchTab('leaderboard')" data-i18n="tab_top">🏆 Top</button>
+            <button id="tabTournamentsBtn" class="tab-btn" onclick="switchTab('tournaments')" data-i18n="tab_leagues">⚔️ Leagues</button>
+            <button id="tabEventBtn" class="tab-btn" onclick="switchTab('event')" style="border-color:#f59e0b; color:#f59e0b;" data-i18n="tab_events">🎯 Event</button>
+            <button id="tabProfileBtn" class="tab-btn" onclick="switchTab('profile')" data-i18n="tab_profile">👤 Profile</button>
+            <button id="tabAdminBtn" class="tab-btn" onclick="switchTab('admin')" style="display:none; border-color:#ef4444; color:#ef4444;">🔴 ADMIN</button>
+        </div>
+
+        <div id="subPageDiary">
+            <div style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; border-radius: 12px; padding: 12px; margin-bottom: 20px; text-align: center;">
+                <button onclick="collectMonthlySalary()" style="background: #10b981; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; text-transform: uppercase; font-size: 12px;" data-i18n="get_salary">Get Storm Salary</button>
+            </div>
+            <div id="cloudStatus" class="cloud-status" style="margin-bottom: 20px;">☁️</div>
+
+            <h2 data-i18n="new_entry">New Entry</h2>
+            <div class="form-group">
+                <label data-i18n="location">Location</label>
+                <input type="text" id="stormLocation" placeholder="...">
+            </div>
+            <div class="form-group">
+                <label data-i18n="year">Year</label>
+                <select id="stormYear" onchange="renderDiaryUI()">
+                    <option value="2026">2026</option>
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                    <option value="2023">2023</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label data-i18n="storm_type">Storm Type</label>
+                <select id="stormType" onchange="checkSuperDerecho()">
+                    <option value="0.5" data-i18n="st_1">1. Single-cell (Kt = 0.5)</option>
+                    <option value="1.0" data-i18n="st_2">2. Multi-cell (Kt = 1.0)</option>
+                    <option value="2.0" data-i18n="st_3">3. Squall line (Kt = 2.0)</option>
+                    <option value="3.0" data-i18n="st_4">4. Classic Supercell (Kt = 3.0) 📸</option>
+                    <option value="3.5" data-i18n="st_5">5. LP Supercell (Kt = 3.5) 📸</option>
+                    <option value="4.0" data-i18n="st_6">6. HP Supercell (Kt = 4.0) 📸</option>
+                    <option value="5.5" data-i18n="st_7">7. Hybrid Derecho (Kt = 5.5) 📸</option>
+                    <option value="6.5" data-i18n="st_8">8. Progressive Derecho (Kt = 6.5) 📸</option>
+                    <option value="7.5" data-i18n="st_9">9. Serial Derecho (Kt = 7.5) 📸</option>
+                    <option value="10.0" data-i18n="st_10">10. SUPER-DERECHO (Kt = 10.0) 📸</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label id="photoLabel" data-i18n="photo_proof">Photo Proof (Required for 📸)</label>
+                <div class="file-input-wrapper">
+                    <div class="file-input-btn" id="stormFileBtnText" data-i18n="upload_photo">📷 Upload Photo</div>
+                    <input type="file" id="stormPhotoFile" accept="image/*" onchange="handleStormPhotoSelect(this)">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label data-i18n="adrenaline">Adrenaline Level</label>
+                <div class="adr-row">
+                    <button class="adr-btn" id="minusBtn" onclick="changeAdr(-1)">-</button>
+                    <div class="adr-val" id="adrVal">5</div>
+                    <button class="adr-btn" id="plusBtn" onclick="changeAdr(1)">+</button>
+                </div>
+            </div>
+            <button class="btn" id="submitBtn" onclick="saveLog()" data-i18n="save_storm">Record Storm</button>
+
+            <div class="stats-panel" id="statsPanel" style="display:none;">
+                <div class="stats-title" data-i18n="season_stats">📊 Season Stats</div>
+                <div class="stats-row"><span data-i18n="total_storms">Total Storms:</span> <b id="statsCount">0</b></div>
+                <div class="stats-row"><span data-i18n="avg_sqi">Average SQI:</span> <b id="statsAvg">0.0</b></div>
+            </div>
+            <div class="log-list" id="logList"></div>
+        </div>
+
+        <div id="subPageChat" style="display: none;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 data-i18n="tab_chat">📻 Radio</h2>
+                <button class="siren-btn" onclick="playTornadoSiren()" title="Siren">🚨</button>
+            </div>
+            
+            <div class="chat-sub-tabs">
+                <button id="chatTabAll" class="chat-sub-btn active" onclick="switchChatMode('all')" data-i18n="chat_all">All</button>
+                <button id="chatTabPrivate" class="chat-sub-btn" onclick="switchChatMode('private')" data-i18n="chat_dm">DMs</button>
+                <button id="chatTabGroups" class="chat-sub-btn" onclick="switchChatMode('groups')" data-i18n="chat_group">Groups</button>
+                <button id="chatTabChannels" class="chat-sub-btn" onclick="switchChatMode('channels')" data-i18n="chat_chan">Channels</button>
+            </div>
+
+            <div id="chatTargetArea" style="margin-bottom:10px;"></div>
+
+            <div id="activeCallBanner" class="active-call-banner" onclick="joinActiveCall()" data-i18n="join_call">
+                📞 Call Active! Join
+            </div>
+
+            <div class="chat-box" id="chatBoxContainer"></div>
+
+            <div style="display:flex; gap:6px; align-items:center;">
+                <div class="file-input-wrapper" style="width:auto;">
+                    <div class="file-input-btn" id="chatMediaBtnText" style="padding:12px; font-size:16px; border-style:solid; border-radius:8px;">📎</div>
+                    <input type="file" id="chatMediaFile" accept="image/*,video/*,audio/*" onchange="handleChatMediaSelect(this)">
+                </div>
+                <input type="text" id="chatMessageInput" placeholder="..." style="flex-grow:1;" onkeydown="if(event.key==='Enter') sendChatMessage()">
+                <button class="btn" onclick="sendChatMessage()" style="width:auto; margin-top:0; padding:12px 18px;">📡</button>
+            </div>
+            
+            <button id="startCallBtn" class="btn" style="background:#10b981; color:white; display:none;" onclick="startNewCall()" data-i18n="start_call">📞 Start Call</button>
+
+            <div style="text-align:center; font-size:11px; color:#475569; margin-top:8px;">💡 Long press message to delete/edit</div>
+        </div>
+
+        <div id="subPageShop" style="display: none;">
+            <h2 data-i18n="shop_title">Shop ⚡</h2>
+            
+            <div class="shop-case" style="border-color: #94a3b8;">
+                <h3 style="margin:5px; color:#e2e8f0;" data-i18n="case_ord">📦 Ordinary Case</h3>
+                <div style="font-size:11px; color:#94a3b8; margin-bottom:10px;">70% Ordinary | 25% Rare | 5% Legendary</div>
+                <button class="btn" style="background:#475569; color:white; padding:10px;" onclick="openRouletteCase('ordinary', 100)" data-i18n="open_100">Open for 100 ⚡</button>
+            </div>
+
+            <div class="shop-case" style="border-color: #a855f7;">
+                <h3 style="margin:5px; color:#a855f7; text-shadow: 0 0 5px rgba(168,85,247,0.5);" data-i18n="case_epic">🔮 Epic Case</h3>
+                <div style="font-size:11px; color:#94a3b8; margin-bottom:10px;">60% Rare | 30% Epic | 10% Legendary</div>
+                <button class="btn" style="background:#a855f7; color:white; padding:10px;" onclick="openRouletteCase('epic', 500)" data-i18n="open_500">Open for 500 ⚡</button>
+            </div>
+
+            <div class="shop-case" style="border-color: #f59e0b;">
+                <h3 style="margin:5px; color:#f59e0b; text-shadow: 0 0 8px rgba(245,158,11,0.8);" data-i18n="case_leg">👑 Legendary Case</h3>
+                <div style="font-size:11px; color:#94a3b8; margin-bottom:10px;">10% Ordinary | 70% Epic | 20% Legendary</div>
+                <button class="btn" style="background:#f59e0b; color:white; padding:10px;" onclick="openRouletteCase('legendary', 1000)" data-i18n="open_1000">Open for 1000 ⚡</button>
+            </div>
+        </div>
+
+        <div id="subPageMarket" style="display: none;">
+            <h2 data-i18n="market_title">Market 📸</h2>
+            <div style="background: #252538; padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px dashed #38bdf8;">
+                <input type="text" id="marketTitleInput" placeholder="..." style="margin-bottom: 10px; font-size: 13px; padding: 8px;">
+                <input type="number" id="marketPriceInput" placeholder="..." style="margin-bottom: 10px; font-size: 13px; padding: 8px;">
+                <div class="file-input-wrapper">
+                    <div class="file-input-btn" id="marketFileBtnText" style="padding: 8px; font-size: 13px;" data-i18n="choose_file">📷 Choose File</div>
+                    <input type="file" id="marketPhotoFile" accept="image/*" onchange="handleMarketFile(this)">
+                </div>
+                <button class="btn" style="padding: 10px; font-size: 13px;" onclick="publishToMarket()" data-i18n="publish">Publish</button>
+            </div>
+            
+            <div id="marketListings"></div>
+        </div>
+
+        <div id="subPageLeaderboard" style="display: none;">
+            <h2 data-i18n="top_title">Rating (ONLINE)</h2>
+            <div id="viewedProfileCard" class="profile-card" style="display: none; border-color: #38bdf8; background: #1e1e2d; flex-direction: column; align-items: center; text-align: center;">
+                <img id="viewedAvatar" class="profile-avatar" src="" alt="Avatar">
+                <div class="profile-details" style="width: 100%;">
+                    <div id="viewedName" class="profile-name"></div>
+                    <div id="viewedDesc" class="profile-desc"></div>
+                    <button class="btn btn-cheat" id="reportBtn" onclick="reportCheater()" data-i18n="ban_cheat">❌ Ban Cheater</button>
+                </div>
+            </div>
+            <table class="leader-table">
+                <thead><tr><th>Top</th><th data-i18n="hunter">Hunter</th><th data-i18n="storms">Storms</th><th>SQI</th></tr></thead>
+                <tbody id="leaderboardBody"></tbody>
+            </table>
+        </div>
+
+        <div id="subPageTournaments" style="display: none;">
+            <h2 data-i18n="leagues_title">🏆 Leagues</h2>
+            <div style="background: #252538; border: 1px dashed #f59e0b; border-radius: 12px; padding: 15px; margin-bottom: 25px;">
+                <div class="form-group"><input type="text" id="tourName" placeholder="..."></div>
+                <button class="btn" onclick="createGameTournament()" style="background: #f59e0b; color: #1a1a24; margin-top: 0; padding: 10px;" data-i18n="create_league">Create League (-500 ⚡)</button>
+            </div>
+            <div id="tournamentsList"></div>
+        </div>
+
+        <div id="subPageEvent" style="display: none;">
+            <h2 data-i18n="events_title">🎯 Events</h2>
+            
+            <div id="eventAdminPanel" style="display:none; background:#252538; padding:15px; border:1px dashed #f59e0b; margin-bottom:15px; border-radius:12px;">
+                <h3 style="color:#f59e0b; margin-top:0; font-size:14px; text-transform:uppercase;">Creator Panel</h3>
+                <textarea id="eventCodeInput" placeholder="Write event HTML/text here..." style="min-height:150px; font-family:monospace; font-size:12px;"></textarea>
+                <button class="btn" onclick="saveEvent()">Publish Event</button>
+            </div>
+            
+            <div id="eventContent" style="background:#1a1a24; padding:20px; border-radius:12px; border:2px solid #38bdf8; min-height:100px;">
+                Loading event...
+            </div>
+        </div>
+
+        <div id="subPageProfile" style="display: none;">
+            <h2 data-i18n="profile_title">My Card</h2>
+            <div class="profile-card" id="myProfileCardBox" style="border-color: #34d399; margin-bottom: 25px;">
+                <img id="myAvatarPreview" class="profile-avatar" src="" alt="Avatar">
+                <div class="profile-details">
+                    <div class="profile-name" id="myProfileTitle"></div>
+                    <div class="profile-desc" id="myProfilePreviewDesc"></div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <div class="file-input-wrapper">
+                    <div class="file-input-btn" id="fileBtnText" data-i18n="choose_avatar">📁 Choose Avatar</div>
+                    <input type="file" id="profileAvatarFile" accept="image/*" onchange="handleFileSelect(this)">
+                </div>
+            </div>
+            <div class="form-group">
+                <textarea id="profileDesc" placeholder="Status..."></textarea>
+            </div>
+            <button class="btn" onclick="saveProfile()" style="background: #34d399; color: #1a1a24; margin-bottom: 20px;" data-i18n="save_profile">Save Profile</button>
+
+            <h3 style="font-size:14px; border-bottom:1px solid #475569; padding-bottom:5px; color:#f59e0b;" data-i18n="inventory">Inventory</h3>
+            <div id="inventoryContainer"></div>
+        </div>
+
+        <div id="subPageAdmin" style="display: none;">
+            <h2 style="color:#ef4444;">🔴 Admin Panel</h2>
+            <div class="admin-section">
+                <h3>💰 Give Balance</h3>
+                <input type="text" id="adminTargetUser" placeholder="Username" style="margin-bottom:8px;">
+                <input type="number" id="adminGiveAmount" placeholder="Amount ⚡" style="margin-bottom:8px;" value="500">
+                <button class="btn" style="background:#ef4444; color:white; padding:10px;" onclick="adminGiveBalance()">Give</button>
+            </div>
+            <div class="admin-section">
+                <h3>🗑️ Wipe Diary</h3>
+                <input type="text" id="adminWipeUser" placeholder="Username" style="margin-bottom:8px;">
+                <button class="btn" style="background:#ef4444; color:white; padding:10px;" onclick="adminWipeUser()">Wipe</button>
+            </div>
+            <div class="admin-section">
+                <h3>👥 Users</h3>
+                <div id="adminUsersList" style="max-height:300px; overflow-y:auto;"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// ================= НАСТРОЙКИ БАЗЫ И КОНСТАНТЫ =================
+// ================= НАСТРОЙКИ БАЗЫ И КОНСТАНТЫ =================
+const FIREBASE_URL = "https://sqisystem-default-rtdb.europe-west1.firebasedatabase.app/";
+const ADMIN_USERNAME = "thunder"; 
+const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='%23252538'/><text x='50%' y='55%' font-size='40' font-family='sans-serif' fill='%2338bdf8' text-anchor='middle'>⚡</text></svg>";
+
+const ITEMS_DB = {
+    "title_new": { name: "Новичок", type: "title", rarity: "ordinary", color: "color-gray", icon: "🔰" },
+    "title_obs": { name: "Наблюдатель", type: "title", rarity: "ordinary", color: "color-gray", icon: "👀" },
+    "title_hunter": { name: "Штормхантер", type: "title", rarity: "rare", color: "color-blue", icon: "🏹" },
+    "title_super": { name: "Охотник за суперъячейками", type: "title", rarity: "epic", color: "color-purple", icon: "🌪️" },
+    "title_king": { name: "Король молний", type: "title", rarity: "legendary", color: "color-gold", icon: "👑" },
+    "title_leg": { name: "Легенда гроз", type: "title", rarity: "legendary", color: "color-gold", icon: "💀" },
+    "frame_elec": { name: "Электрическая ⚡", type: "frame", rarity: "ordinary", color: "color-gray", icon: "⚡" },
+    "frame_storm": { name: "Грозовая 🌩️", type: "frame", rarity: "rare", color: "color-blue", icon: "🌩️" },
+    "frame_hail": { name: "Град 🧊", type: "frame", rarity: "epic", color: "color-purple", icon: "🧊" },
+    "frame_torn": { name: "Торнадо 🌪️", type: "frame", rarity: "legendary", color: "color-gold", icon: "🌪️" },
+    "frame_der": { name: "Деречо 🌬️", type: "frame", rarity: "legendary", color: "color-gold", icon: "🌬️" },
+    "title_exclusive": { name: "Владыка Штормов", type: "title", rarity: "exclusive", color: "color-exclusive", icon: "🌌" },
+    "frame_exclusive": { name: "Легенда 👑", type: "frame", rarity: "exclusive", color: "color-exclusive", icon: "🔱" }
+};
+
+const DAILY_REWARDS_DB = {
+    "r50": { name: "50 ⚡", value: 50, color: "color-gray", icon: "🪙" },
+    "r100": { name: "100 ⚡", value: 100, color: "color-blue", icon: "💵" },
+    "r200": { name: "200 ⚡", value: 200, color: "color-purple", icon: "💰" },
+    "r500": { name: "500 ⚡", value: 500, color: "color-gold", icon: "💎" }
+};
+
+// ================= МУЛЬТИЯЗЫЧНОСТЬ (I18N) =================
+let currentLang = 'en';
+const i18n = {
+    en: { /* ... твой словарь без изменений ... */
+        login_header: "Login (Weather Gang)", hunter_callsign: "Hunter Callsign", password: "Password", btn_login: "Login", btn_create_acc: "Create Account",
+        reg_header: "Gang Registration", btn_register: "Register", btn_already_acc: "Already in Gang? Login", hunter_prefix: "Hunter:", logout: "Logout",
+        tab_diary: "📝 Diary", tab_chat: "📻 Radio", tab_shop: "🛒 Shop", tab_market: "📸 Market", tab_top: "🏆 Top", tab_leagues: "⚔️ Leagues", tab_events: "🎯 Events", tab_profile: "👤 Profile",
+        get_salary: "Get Storm Salary", new_entry: "New Entry", location: "Location", year: "Year", storm_type: "Storm Type", photo_proof: "Photo Proof (Req for 📸)",
+        upload_photo: "📷 Upload Photo", adrenaline: "Adrenaline Level", save_storm: "Record Storm", season_stats: "📊 Season Stats", total_storms: "Total Storms:", avg_sqi: "Average SQI:",
+        st_1: "1. Single-cell (Kt = 0.5)", st_2: "2. Multi-cell (Kt = 1.0)", st_3: "3. Squall line (Kt = 2.0)", st_4: "4. Classic Supercell (Kt=3.0) 📸", st_5: "5. LP Supercell (Kt=3.5) 📸", st_6: "6. HP Supercell (Kt=4.0) 📸", st_7: "7. Hybrid Derecho (Kt=5.5) 📸", st_8: "8. Progressive Derecho (Kt=6.5) 📸", st_9: "9. Serial Derecho (Kt=7.5) 📸", st_10: "10. SUPER-DERECHO (Kt=10.0) 📸",
+        chat_all: "All", chat_dm: "DMs", chat_group: "Groups", chat_chan: "Channels", join_call: "📞 Call Active! Join", start_call: "📞 Start Call", edit_msg: "✏️ Edit", delete_msg: "🗑️ Delete",
+        shop_title: "Shop ⚡", case_ord: "📦 Ordinary Case", open_100: "Open for 100 ⚡", case_epic: "🔮 Epic Case", open_500: "Open for 500 ⚡", case_leg: "👑 Legendary Case", open_1000: "Open for 1000 ⚡", opening_case: "Opening case...", claim_item: "Claim Item", daily_wheel: "Daily Reward Wheel", claim_reward: "Claim Reward",
+        market_title: "Market 📸", choose_file: "📷 Choose File", publish: "Publish",
+        top_title: "Rating (ONLINE)", ban_cheat: "❌ Ban Cheater", hunter: "Hunter", storms: "Storms",
+        leagues_title: "🏆 Leagues", create_league: "Create League (-500 ⚡)", events_title: "🎯 Events", profile_title: "My Card", choose_avatar: "📁 Choose Avatar", save_profile: "Save Profile", inventory: "Inventory", edit_title: "✏️ Edit Message", cancel: "Cancel", save: "Save", end_call: "📞 Hang up and return"
+    },
+    ru: {
+        login_header: "Вход (Погодная Банда)", hunter_callsign: "Позывной хантера", password: "Пароль", btn_login: "Войти", btn_create_acc: "Создать аккаунт",
+        reg_header: "Регистрация в Банду", btn_register: "Зарегистрироваться", btn_already_acc: "Уже в банде? Войти", hunter_prefix: "Хантер:", logout: "Выйти",
+        tab_diary: "📝 Дневник", tab_chat: "📻 Рация", tab_shop: "🛒 Магазин", tab_market: "📸 Рынок", tab_top: "🏆 Топ", tab_leagues: "⚔️ Лиги", tab_events: "🎯 Ивенты", tab_profile: "👤 Профиль",
+        get_salary: "Получить зарплату за грозы", new_entry: "Новая запись", location: "Локация", year: "Год", storm_type: "Тип грозы", photo_proof: "Фото-доказательство (Обяз. для 📸)",
+        upload_photo: "📷 Загрузить фото", adrenaline: "Уровень Адреналина", save_storm: "Записать грозу", season_stats: "📊 Качество сезона", total_storms: "Всего гроз:", avg_sqi: "Средний SQI:",
+        st_1: "1. Одноячейковая (Kt = 0.5)", st_2: "2. Многоячейковая (Kt = 1.0)", st_3: "3. Линейная (Kt = 2.0)", st_4: "4. Classic суперъячейка (Kt=3.0) 📸", st_5: "5. LP суперячейка (Kt=3.5) 📸", st_6: "6. HP суперъячейка (Kt=4.0) 📸", st_7: "7. Гибридное Деречо (Kt=5.5) 📸", st_8: "8. Прогресс. Деречо (Kt=6.5) 📸", st_9: "9. Серийное Деречо (Kt=7.5) 📸", st_10: "10. СУПЕР-ДЕРЕЧО (Kt=10.0) 📸",
+        chat_all: "Все", chat_dm: "Личные", chat_group: "Группы", chat_chan: "Каналы", join_call: "📞 Звонок идет! Присоединиться", start_call: "📞 Начать звонок", edit_msg: "✏️ Редактировать", delete_msg: "🗑️ Удалить",
+        shop_title: "Магазин ⚡", case_ord: "📦 Обычный кейс", open_100: "Открыть за 100 ⚡", case_epic: "🔮 Эпический кейс", open_500: "Открыть за 500 ⚡", case_leg: "👑 Легендарный кейс", open_1000: "Открыть за 1000 ⚡", opening_case: "Открытие кейса...", claim_item: "Забрать предмет", daily_wheel: "Колесо Ежедневной Награды", claim_reward: "Забрать награду",
+        market_title: "Рынок 📸", choose_file: "📷 Выбрать файл", publish: "Опубликовать",
+        top_title: "Рейтинг (ОНЛАЙН)", ban_cheat: "❌ Бан Читера", hunter: "Охотник", storms: "Гроз",
+        leagues_title: "🏆 Лиги", create_league: "Создать Лигу (-500 ⚡)", events_title: "🎯 Ивенты", profile_title: "Моя Визитка", choose_avatar: "📁 Выбрать Аватарку", save_profile: "Сохранить профиль", inventory: "Инвентарь", edit_title: "✏️ Редактировать сообщение", cancel: "Отмена", save: "Сохранить", end_call: "📞 Положить трубку"
+    },
+    uk: {
+        login_header: "Вхід (Погодна Банда)", hunter_callsign: "Позивний хантера", password: "Пароль", btn_login: "Увійти", btn_create_acc: "Створити акаунт",
+        reg_header: "Реєстрація", btn_register: "Зареєструватися", btn_already_acc: "Вже у банді? Увійти", hunter_prefix: "Хантер:", logout: "Вийти",
+        tab_diary: "📝 Щоденник", tab_chat: "📻 Рация", tab_shop: "🛒 Магазин", tab_market: "📸 Ринок", tab_top: "🏆 Топ", tab_leagues: "⚔️ Ліги", tab_events: "🎯 Івенты", tab_profile: "👤 Профіль",
+        get_salary: "Отримати зарплату за грози", new_entry: "Новий запис", location: "Локація", year: "Рік", storm_type: "Тип грози", photo_proof: "Фото-доказ (Обов'язково для 📸)",
+        upload_photo: "📷 Завантажити фото", adrenaline: "Рівень Адреналіну", save_storm: "Записати грозу", season_stats: "📊 Якість сезону", total_storms: "Всього гроз:", avg_sqi: "Середній SQI:",
+        st_1: "1. Однокоміркова (Kt = 0.5)", st_2: "2. Багатокоміркова (Kt = 1.0)", st_3: "3. Лінійна (Kt = 2.0)", st_4: "4. Classic суперкомірка (Kt=3.0) 📸", st_5: "5. LP суперкомірка (Kt=3.5) 📸", st_6: "6. HP суперкомірка (Kt=4.0) 📸", st_7: "7. Гібридне Деречо (Kt=5.5) 📸", st_8: "8. Прогрес. Деречо (Kt=6.5) 📸", st_9: "9. Серійне Деречо (Kt=7.5) 📸", st_10: "10. СУПЕР-ДЕРЕЧО (Kt=10.0) 📸",
+        chat_all: "Всі", chat_dm: "Особисті", chat_group: "Групи", chat_chan: "Канали", join_call: "📞 Дзвінок триває! Приєднатися", start_call: "📞 Почати дзвінок", edit_msg: "✏️ Редагувати", delete_msg: "🗑️ Видалити",
+        shop_title: "Магазин ⚡", case_ord: "📦 Звичайний кейс", open_100: "Відкрити за 100 ⚡", case_epic: "🔮 Епічний кейс", open_500: "Відкрити за 500 ⚡", case_leg: "👑 Легендарный кейс", open_1000: "Відкрити за 1000 ⚡", opening_case: "Відкриття кейсу...", claim_item: "Забрати предмет", daily_wheel: "Колесо Щоденної Нагороди", claim_reward: "Забрати нагороду",
+        market_title: "Ринок 📸", choose_file: "📷 Обрати файл", publish: "Опублікувати",
+        top_title: "Рейтинг (ОНЛАЙН)", ban_cheat: "❌ Бан Чітера", hunter: "Мисливець", storms: "Гроз",
+        leagues_title: "🏆 Ліги", create_league: "Створити Лігу (-500 ⚡)", events_title: "🎯 Івенти", profile_title: "Моя Візитка", choose_avatar: "📁 Обрати Аватарку", save_profile: "Зберегти профіль", inventory: "Інвентар", edit_title: "✏️ Редагувати повідомлення", cancel: "Скасувати", save: "Зберегти", end_call: "📞 Покласти слухавку"
+    }
+};
+
+// 🛠️ ИСПРАВЛЕНО: Сохранение языка в память телефона
+function changeLang(lang) {
+    currentLang = lang;
+    localStorage.setItem("storm_lang", lang);
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        let key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) el.innerText = i18n[lang][key];
+    });
+
+    let sel = document.getElementById('stormType');
+    for(let i = 0; i < 10; i++) {
+        let opt = sel.options[i];
+        let key = opt.getAttribute('data-i18n');
+        if(i18n[lang][key]) opt.innerText = i18n[lang][key];
+    }
+}
+
+// ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
+let currentUser = ""; let currentAdrenaline = 5; let fullDiaryData = [];
+let base64AvatarData = ""; let base64StormPhoto = ""; let hasExifMetadata = false; 
+let targetedCheater = ""; let currentChatMode = "all"; let currentChatTarget = "global";
+let base64ChatMedia = ""; let chatMediaType = ""; let globalUsersCache = {};
+let myInventory = {}; let myEquipped = { title: "", frame: "" }; let marketTempPhoto = "";
+let currentRoomAdmins = {}; let currentRoomCreator = "";
+
+// ================= КОНТЕКСТНОЕ МЕНЮ И УДАЛЕНИЕ/РЕДАКТИРОВАНИЕ =================
+let pressTimer = null; let selectedMsgKey = null; let selectedMsgWrapper = null; let selectedMsgAuthor = null;
+const LONG_PRESS_MS = 500;
+
+function attachLongPress(wrapper, msgKey, authorId) {
+    const startPress = (e) => {
+        selectedMsgWrapper = wrapper; selectedMsgKey = msgKey; selectedMsgAuthor = authorId;
+        let isMe = (authorId === currentUser);
+        let isCreator = (currentRoomCreator === currentUser);
+        let isAdmin = (currentRoomAdmins[currentUser] === true);
+        let isSuperAdmin = (currentUser === ADMIN_USERNAME);
+        
+        if (!isMe && !isCreator && !isAdmin && !isSuperAdmin) return;
+
+        pressTimer = setTimeout(() => {
+            if (navigator.vibrate) navigator.vibrate(50);
+            wrapper.classList.add('shaking');
+            setTimeout(() => wrapper.classList.remove('shaking'), 300);
+            showContextMenu(e, isMe);
+        }, LONG_PRESS_MS);
+        wrapper.classList.add('pressing');
+    };
+
+    const cancelPress = () => {
+        clearTimeout(pressTimer); pressTimer = null;
+        if (selectedMsgWrapper) selectedMsgWrapper.classList.remove('pressing');
+    };
+
+    wrapper.addEventListener('touchstart', startPress, { passive: true });
+    wrapper.addEventListener('touchend', cancelPress);
+    wrapper.addEventListener('touchmove', cancelPress);
+    wrapper.addEventListener('mousedown', startPress);
+    wrapper.addEventListener('mouseup', cancelPress);
+    wrapper.addEventListener('mouseleave', cancelPress);
+}
+
+function showContextMenu(e, isMe) {
+    let menu = document.getElementById('msgContextMenu');
+    let overlay = document.getElementById('menuOverlay');
+    menu.children[0].style.display = isMe ? "flex" : "none";
+
+    let x = e.touches ? e.touches[0].clientX : e.clientX;
+    let y = e.touches ? e.touches[0].clientY : e.clientY;
+
+    menu.style.display = 'block'; overlay.style.display = 'block';
+    menu.style.left = Math.min(x, window.innerWidth - 190) + 'px';
+    menu.style.top  = Math.min(y, window.innerHeight - 80) + 'px';
+}
+
+function closeContextMenu() {
+    document.getElementById('msgContextMenu').style.display = 'none';
+    document.getElementById('menuOverlay').style.display = 'none';
+    if (selectedMsgWrapper) selectedMsgWrapper.classList.remove('pressing');
+}
+
+async function deleteSelectedMessage() {
+    closeContextMenu();
+    if (!selectedMsgKey || !currentChatTarget) return;
+    try {
+        await fetch(`${FIREBASE_URL}chats/${currentChatTarget}/${selectedMsgKey}.json`, { method: "DELETE" });
+        selectedMsgKey = null; listenToChat();
+    } catch(e) { alert("Ошибка при удалении."); }
+}
+
+function startEditMessage() {
+    closeContextMenu(); if (!selectedMsgKey) return;
+    let textDiv = selectedMsgWrapper.querySelector('.msg-item > div:nth-child(2)');
+    document.getElementById('editMsgInput').value = textDiv ? textDiv.innerText : "";
+    document.getElementById('editModal').classList.add('open');
+    setTimeout(() => document.getElementById('editMsgInput').focus(), 100);
+}
+
+function closeEditModal() { document.getElementById('editModal').classList.remove('open'); }
+
+async function saveEditedMessage() {
+    let newText = document.getElementById('editMsgInput').value.trim();
+    if (!newText) return;
+    closeEditModal();
+    try {
+        await fetch(`${FIREBASE_URL}chats/${currentChatTarget}/${selectedMsgKey}.json`, {
+            method: "PATCH", body: JSON.stringify({ text: newText, edited: true })
+        });
+        listenToChat();
+    } catch(e) {}
+}
+
+// ================= НАВИГАЦИЯ =================
+function switchScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.style.display = "none");
+    let target = document.getElementById(screenId);
+    if(target) target.style.display = "block";
+}
+
+async function switchTab(tabName) {
+    document.querySelectorAll('#mainNavTabs .tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('subPageDiary').style.display = "none";
+    document.getElementById('subPageChat').style.display = "none";
+    document.getElementById('subPageLeaderboard').style.display = "none";
+    document.getElementById('subPageTournaments').style.display = "none";
+    document.getElementById('subPageProfile').style.display = "none";
+    document.getElementById('subPageShop').style.display = "none";
+    document.getElementById('subPageMarket').style.display = "none";
+    document.getElementById('subPageEvent').style.display = "none";
+    document.getElementById('subPageAdmin').style.display = "none";
+
+    let btnId = 'tab' + tabName.charAt(0).toUpperCase() + tabName.slice(1) + 'Btn';
+    let pageId = 'subPage' + tabName.charAt(0).toUpperCase() + tabName.slice(1);
+    
+    if(document.getElementById(btnId)) document.getElementById(btnId).classList.add('active');
+    if(document.getElementById(pageId)) document.getElementById(pageId).style.display = "block";
+
+    if (tabName === 'diary') { await downloadFromCloud(); refreshBalanceUI(); } 
+    else if (tabName === 'chat') { await updateUsersCache(); switchChatMode(currentChatMode); } 
+    else if (tabName === 'leaderboard') { renderLeaderboard(); } 
+    else if (tabName === 'tournaments') { renderTournaments(); } 
+    else if (tabName === 'profile') { loadMyProfileFromServer(); renderInventoryUI(); } 
+    else if (tabName === 'market') { loadMarketList(); } 
+    else if (tabName === 'event') { loadEventData(); } 
+    else if (tabName === 'admin') { loadAdminPanel(); }
+}
+
+async function updateUsersCache() {
+    try {
+        let res = await fetch(`${FIREBASE_URL}users.json`);
+        globalUsersCache = await res.json() || {};
+    } catch(e){}
+}
+
+function playTornadoSiren() {
+    let ctx = new (window.AudioContext || window.webkitAudioContext)();
+    let osc = ctx.createOscillator(); let gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'sine'; let now = ctx.currentTime;
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.linearRampToValueAtTime(700, now + 1.5);
+    osc.frequency.linearRampToValueAtTime(400, now + 3);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.linearRampToValueAtTime(0, now + 3);
+    osc.start(now); osc.stop(now + 3);
+}
+
+// ================= РАЦИЯ И КАНАЛЫ =================
+function switchChatMode(mode) {
+    currentChatMode = mode;
+    document.querySelectorAll('.chat-sub-btn').forEach(b => b.classList.remove('active'));
+    let targetArea = document.getElementById('chatTargetArea');
+    currentRoomAdmins = {}; currentRoomCreator = "";
+    document.getElementById('startCallBtn').style.display = 'none';
+    document.getElementById('activeCallBanner').style.display = 'none';
+
+    if (mode === 'all') {
+        document.getElementById('chatTabAll').classList.add('active');
+        targetArea.innerHTML = `<span style="font-size:12px; color:#cbd5e1;">📢 Global</span>`;
+        currentChatTarget = "global"; listenToChat();
+    } else if (mode === 'private') {
+        document.getElementById('chatTabPrivate').classList.add('active');
+        currentChatTarget = "null"; renderPrivateList(targetArea);
+    } else if (mode === 'groups') {
+        document.getElementById('chatTabGroups').classList.add('active');
+        currentChatTarget = "null"; renderRoomList(targetArea, 'group');
+    } else if (mode === 'channels') {
+        document.getElementById('chatTabChannels').classList.add('active');
+        currentChatTarget = "null"; renderRoomList(targetArea, 'channel');
+    }
+}
+
+async function renderPrivateList(container) {
+    container.innerHTML = `<div class="section-label">Select Hunter</div><div class="hunter-list" id="hunterListEl"><div style="color:#64748b; font-size:13px;">Loading...</div></div>`;
+    document.getElementById('chatBoxContainer').innerHTML = ``;
+    let list = document.getElementById('hunterListEl');
+    list.innerHTML = "";
+    Object.keys(globalUsersCache).forEach(username => {
+        if (username === currentUser) return; 
+        let prof = globalUsersCache[username].profile || {};
+        let eq = globalUsersCache[username].equipped || {};
+        let ava = prof.avatar || DEFAULT_AVATAR;
+        let desc = prof.desc || "Stormhunter";
+        let frameClass = eq.frame && ITEMS_DB[eq.frame] ? ITEMS_DB[eq.frame].color : "";
+
+        let item = document.createElement('div');
+        item.className = "hunter-list-item"; item.id = "hunter_item_" + username;
+        item.innerHTML = `<img src="${ava}" class="${frameClass}"><div><div class="hunter-list-name">${username.toUpperCase()}</div><div class="hunter-list-sub">${desc.substring(0, 40)}</div></div>`;
+        item.onclick = () => openPrivateChat(username);
+        list.appendChild(item);
+    });
+}
+
+function openPrivateChat(username) {
+    document.querySelectorAll('.hunter-list-item').forEach(el => el.classList.remove('active-chat'));
+    let item = document.getElementById('hunter_item_' + username);
+    if (item) item.classList.add('active-chat');
+
+    let pair = [currentUser, username].sort().join("_vs_");
+    currentChatTarget = "private_" + pair;
+    document.getElementById('startCallBtn').style.display = 'block';
+    listenToChat();
+}
+
+async function renderRoomList(container, type) {
+    let isGroup = type === 'group'; let icon = isGroup ? '👥' : '📣';
+    let firebasePath = isGroup ? 'groups' : 'channels';
+    container.innerHTML = `
+        <div class="create-room-form">
+            <div class="section-label">➕ Create</div>
+            <input type="text" id="newRoomName" placeholder="Name (no spaces)..." style="width:100%; box-sizing:border-box;">
+            <button class="btn" onclick="createRoom('${type}')" style="margin-top:6px; padding:8px; font-size:13px;">Create</button>
+        </div>
+        <div class="section-label">${icon} Available</div>
+        <div class="room-list" id="roomListEl"><div style="color:#64748b; font-size:13px;">Loading...</div></div>
+    `;
+    document.getElementById('chatBoxContainer').innerHTML = ``;
+
+    try {
+        let res = await fetch(`${FIREBASE_URL}${firebasePath}.json`);
+        let rooms = await res.json() || {};
+        let list = document.getElementById('roomListEl'); list.innerHTML = "";
+
+        Object.entries(rooms).forEach(([roomId, room]) => {
+            if (!room) return;
+            let memberCount = room.members ? Object.keys(room.members).length : 0;
+            let isMember = room.members && room.members[currentUser];
+            let item = document.createElement('div');
+            item.className = "room-list-item"; item.id = "room_item_" + roomId;
+            item.innerHTML = `
+                <div style="min-width:0; flex:1;">
+                    <div class="room-list-name">${icon} ${room.name || roomId}</div>
+                    <div class="room-list-meta">${memberCount} members</div>
+                </div>
+                <button class="${isMember ? 'room-join-btn in-room' : 'room-join-btn'}" onclick='enterRoom("${roomId}", "${type}", ${JSON.stringify(room)})'>
+                    ${isMember ? '✓' : 'Join'}
+                </button>
+            `;
+            list.appendChild(item);
+        });
+    } catch(e) { }
+}
+
+async function createRoom(type) {
+    let nameInput = document.getElementById('newRoomName');
+    let name = nameInput.value.trim().toLowerCase().replace(/\s+/g, '_');
+    if (!name) return;
+    let firebasePath = type === 'group' ? 'groups' : 'channels';
+    let roomData = { name: nameInput.value.trim(), creator: currentUser, admins: { [currentUser]: true }, members: { [currentUser]: true } };
+    try {
+        await fetch(`${FIREBASE_URL}${firebasePath}/${name}.json`, { method: "PUT", body: JSON.stringify(roomData) });
+        nameInput.value = ""; await renderRoomList(document.getElementById('chatTargetArea'), type);
+    } catch(e) { alert("Ошибка создания."); }
+}
+
+async function enterRoom(roomId, type, roomData) {
+    let firebasePath = type === 'group' ? 'groups' : 'channels';
+    let prefix = type === 'group' ? 'group_' : 'channel_';
+    currentRoomCreator = roomData.creator || ""; currentRoomAdmins = roomData.admins || {};
+    try { await fetch(`${FIREBASE_URL}${firebasePath}/${roomId}/members/${currentUser}.json`, { method: "PUT", body: JSON.stringify(true) }); } catch(e) {}
+    document.querySelectorAll('.room-list-item').forEach(el => el.classList.remove('active-room'));
+    let item = document.getElementById('room_item_' + roomId);
+    if (item) item.classList.add('active-room');
+    currentChatTarget = prefix + roomId;
+    document.getElementById('startCallBtn').style.display = type === 'group' ? 'block' : 'none';
+    listenToChat();
+}
+
+// 🛠️ ИСПРАВЛЕНО: Лимит на загрузку медиа (5 MB)
+function handleChatMediaSelect(input) {
+    let file = input.files[0];
+    if (!file) return;
+    
+    // Проверка размера файла (защита базы данных)
+    if (file.size > 5 * 1024 * 1024) {
+        alert("Файл слишком большой! Максимальный размер 5 МБ.");
+        input.value = "";
+        return;
+    }
+
+    if (file.type.startsWith("image/")) chatMediaType = "image";
+    else if (file.type.startsWith("video/")) chatMediaType = "video";
+    else if (file.type.startsWith("audio/")) chatMediaType = "audio";
+    else return alert("Формат не поддерживается!");
+    
+    document.getElementById('chatMediaBtnText').innerText = "📎 ✓";
+    document.getElementById('chatMediaBtnText').style.color = "#34d399";
+    let reader = new FileReader();
+    reader.onload = function(e) { base64ChatMedia = e.target.result; };
+    reader.readAsDataURL(file);
+}
+
+async function sendChatMessage() {
+    let input = document.getElementById('chatMessageInput');
+    let text = input.value.trim();
+    if(!text && !base64ChatMedia) return;
+
+    if(currentChatTarget.startsWith("channel_")) {
+        let isCreator = (currentRoomCreator === currentUser);
+        let isAdmin = (currentRoomAdmins[currentUser] === true);
+        let isSuperAdmin = (currentUser === ADMIN_USERNAME);
+        if (!isCreator && !isAdmin && !isSuperAdmin) {
+            alert("🛑 You don't have permission to write here.");
+            input.value = ""; return;
+        }
+    }
+
+    let payload = { author: currentUser, text: text, media: base64ChatMedia || "", mediaType: chatMediaType || "", time: Date.now() };
+
+    try {
+        await fetch(`${FIREBASE_URL}chats/${currentChatTarget}.json`, { method: "POST", body: JSON.stringify(payload) });
+        input.value = ""; base64ChatMedia = ""; chatMediaType = "";
+        document.getElementById('chatMediaFile').value = "";
+        document.getElementById('chatMediaBtnText').innerText = "📎";
+        document.getElementById('chatMediaBtnText').style.color = "#38bdf8";
+        listenToChat();
+    } catch(e){}
+}
+
+async function listenToChat() {
+    if(currentChatTarget === "null") return;
+    try {
+        let callRes = await fetch(`${FIREBASE_URL}calls/${currentChatTarget}.json`);
+        let callData = await callRes.json();
+        let banner = document.getElementById('activeCallBanner');
+        banner.style.display = (callData && callData.active) ? "block" : "none";
+
+        let res = await fetch(`${FIREBASE_URL}chats/${currentChatTarget}.json`);
+        let messages = await res.json() || {};
+        let keys = Object.keys(messages).filter(k => k !== "call_status");
+        
+        let box = document.getElementById('chatBoxContainer');
+        box.innerHTML = "";
+        
+        keys.forEach((msgKey) => {
+            let m = messages[msgKey]; let isMe = m.author === currentUser;
+            let uData = globalUsersCache[m.author] || {};
+            let prof = uData.profile || {}; let eq = uData.equipped || {};
+            let authorAvatar = prof.avatar || DEFAULT_AVATAR;
+            let frameClass = eq.frame && ITEMS_DB[eq.frame] ? ITEMS_DB[eq.frame].color : "";
+            let titleHtml = ""; let nameColorClass = "";
+            if (eq.title && ITEMS_DB[eq.title]) {
+                let t = ITEMS_DB[eq.title];
+                titleHtml = `<span class="hunter-title ${t.color}">${t.icon} ${t.name}</span>`;
+                nameColorClass = t.color; 
+            }
+
+            let wrapper = document.createElement('div');
+            wrapper.className = isMe ? "msg-wrapper my-wrapper" : "msg-wrapper";
+            let mediaHtml = "";
+            if (m.media) {
+                if (m.mediaType === 'image') mediaHtml = `<img class="chat-media-preview" src="${m.media}">`;
+                else if (m.mediaType === 'video') mediaHtml = `<video class="chat-media-preview" src="${m.media}" controls></video>`;
+                else if (m.mediaType === 'audio') mediaHtml = `<audio class="chat-media-preview" src="${m.media}" controls></audio>`;
+            }
+            let editedTag = m.edited ? `<div class="msg-edited-tag">edited</div>` : "";
+            
+            wrapper.innerHTML = `
+                <img class="chat-user-ava ${frameClass}" src="${authorAvatar}">
+                <div class="msg-item">
+                    <div class="msg-author ${nameColorClass}">${m.author.toUpperCase()} ${titleHtml}</div>
+                    <div>${m.text}</div>
+                    ${mediaHtml}
+                    ${editedTag}
+                </div>
+            `;
+            box.appendChild(wrapper);
+            attachLongPress(wrapper, msgKey, m.author);
+        });
+        box.scrollTop = box.scrollHeight;
+    } catch(e){}
+}
+
+setInterval(() => {
+    if(document.getElementById('subPageChat').style.display === "block") listenToChat();
+}, 4000);
+
+// ================= JITSI ВИДЕО/АУДИО ЗВОНКИ =================
+async function startNewCall() {
+    await fetch(`${FIREBASE_URL}calls/${currentChatTarget}.json`, { method: "PUT", body: JSON.stringify({ active: true, starter: currentUser }) });
+    joinActiveCall();
+}
+
+function joinActiveCall() {
+    let roomName = "StormBookCall_" + currentChatTarget.replace(/[^a-zA-Z0-9]/g, "");
+    document.getElementById('jitsiModal').style.display = "flex";
+    const domain = 'meet.jit.si';
+    const options = { roomName: roomName, width: '100%', height: '100%', parentNode: document.querySelector('#jitsiContainer'), userInfo: { displayName: currentUser.toUpperCase() } };
+    window.jitsiAPI = new JitsiMeetExternalAPI(domain, options);
+}
+
+async function endCall() {
+    if(window.jitsiAPI) window.jitsiAPI.dispose();
+    document.getElementById('jitsiModal').style.display = "none";
+    await fetch(`${FIREBASE_URL}calls/${currentChatTarget}.json`, { method: "PUT", body: JSON.stringify({ active: false }) });
+}
+
+// ================= АВТОРИЗАЦИЯ И ЕЖЕДНЕВКИ =================
+async function auth(type) {
+    let user = document.getElementById(type === 'login' ? 'loginUser' : 'regUser').value.trim().toLowerCase();
+    let pass = document.getElementById(type === 'login' ? 'loginPass' : 'regPass').value.trim();
+    if (!user || !pass) return alert("Fill in the fields!");
+
+    if (type === 'register') {
+        let email = document.getElementById('regEmail').value.trim();
+        try {
+            let res = await fetch(`${FIREBASE_URL}users/${user}.json`);
+            let existData = await res.json();
+            if (existData && existData.password) return alert("Nickname is taken!"); 
+            
+            await fetch(`${FIREBASE_URL}users/${user}.json`, {
+                method: "PUT", 
+                body: JSON.stringify({ email: email, password: pass, balance: 250, profile: { avatar: "", desc: "Штормхантер" }, inventory: {}, equipped: { title: "", frame: "" } })
+            }); 
+            alert("Success! 250 ⚡ received."); 
+            switchScreen('loginScreen');
+        } catch(e) { alert("Network error."); }
+    } else {
+        try {
+            let res = await fetch(`${FIREBASE_URL}users/${user}.json`);
+            let checkUser = await res.json();
+            if (checkUser && checkUser.password === pass) {
+                currentUser = user; 
+                localStorage.setItem("storm_hunter_logged", user);
+                document.getElementById('currentHunter').innerText = user.toUpperCase();
+                myInventory = checkUser.inventory || {};
+                myEquipped = checkUser.equipped || { title: "", frame: "" };
+                
+                if (user === ADMIN_USERNAME) { document.getElementById('tabAdminBtn').style.display = "inline-block"; }
+                switchScreen('mainAppScreen'); await switchTab('diary');
+            } else { alert("Incorrect callsign or password!"); }
+        } catch(e) { alert("Connection error."); }
+    }
+}
+
+async function refreshBalanceUI() {
+    try {
+        let res = await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`);
+        let bal = await res.json() || 0; 
+        document.getElementById('userBalance').innerText = bal + " ⚡";
+    } catch(e) {}
+}
+
+// 🛠️ ИСПРАВЛЕНО: Ежедневное колесо фортуны
+let currentDailyReward = null;
+
+async function openDailyWheel() {
+    let r = await fetch(`${FIREBASE_URL}users/${currentUser}/lastDaily.json`); 
+    let last = await r.json() || 0; 
+    let now = Date.now();
+    
+    if (now - last < 86400000) {
+        return alert(i18n[currentLang].already_claimed || "You already claimed the reward. Come back tomorrow!");
+    }
+    
+    // Генерируем выигрыш и запускаем анимацию
+    let rewardKeys = Object.keys(DAILY_REWARDS_DB);
+    currentDailyReward = rewardKeys[Math.floor(Math.random() * rewardKeys.length)];
+    startDailyAnimation(currentDailyReward);
+}
+
+function startDailyAnimation(winningId) {
+    let modal = document.getElementById('dailyRouletteModal');
+    let track = document.getElementById('dailyRouletteTrack');
+    let btn = document.getElementById('dailyRouletteClaimBtn');
+    let title = document.getElementById('dailyRouletteTitle');
+    
+    modal.style.display = "flex";
+    btn.style.display = "none";
+    title.innerText = i18n[currentLang].daily_wheel || "Daily Reward Wheel";
+    track.style.transition = "none";
+    track.style.transform = "translateX(0px)";
+    track.innerHTML = "";
+
+    let allKeys = Object.keys(DAILY_REWARDS_DB);
+    let itemsHtml = "";
+    for(let i = 0; i < 35; i++) {
+        let randomKey = allKeys[Math.floor(Math.random() * allKeys.length)];
+        if(i === 28) randomKey = winningId; 
+        let item = DAILY_REWARDS_DB[randomKey];
+        itemsHtml += `<div class="roulette-item ${item.color}"><div class="roulette-item-icon">${item.icon}</div><div>${item.name}</div></div>`;
+    }
+    track.innerHTML = itemsHtml;
+
+    setTimeout(() => {
+        track.style.transition = "transform 5s cubic-bezier(0.15, 0.9, 0.1, 1)";
+        let container = document.querySelector('#dailyRouletteModal .roulette-container');
+        let containerWidth = container.clientWidth; let itemWidth = 110; 
+        let targetOffset = (28 * itemWidth) + (itemWidth / 2) - (containerWidth / 2);
+        let randomDrift = Math.floor(Math.random() * 80) - 40; 
+        track.style.transform = `translateX(-${targetOffset + randomDrift}px)`;
+
+        setTimeout(() => {
+            let winItem = DAILY_REWARDS_DB[winningId];
+            title.innerHTML = `${winItem.name}`;
+            btn.style.display = "block";
+        }, 5500);
+    }, 50);
+}
+
+async function closeDailyRoulette() {
+    document.getElementById('dailyRouletteModal').style.display = "none";
+    let rewardValue = DAILY_REWARDS_DB[currentDailyReward].value;
+    let br = await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`); 
+    let b = await br.json() || 0; 
+    await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`, {method:"PUT", body:b + rewardValue}); 
+    await fetch(`${FIREBASE_URL}users/${currentUser}/lastDaily.json`, {method:"PUT", body:Date.now()}); 
+    refreshBalanceUI(); 
+}
+
+// ================= МАГАЗИН И РУЛЕТКА =================
+let currentRouletteReward = null;
+async function openRouletteCase(type, cost) {
+    let bRes = await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`); 
+    let bal = await bRes.json() || 0;
+
+    if (type === 'exclusive') {
+        if(!myInventory['event_key']) return alert("🛑 Нужен Event Key (выдается за ивент), чтобы открыть этот сундук!");
+        delete myInventory['event_key'];
+        await fetch(`${FIREBASE_URL}users/${currentUser}/inventory/event_key.json`, {method:"DELETE"});
+    } else {
+        if(bal < cost) return alert("Not enough Blisk!"); 
+        await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`, {method:"PUT", body: bal - cost}); 
+        refreshBalanceUI();
+    }
+
+    let roll = Math.random() * 100;
+    let pool = [];
+
+    if (type === 'ordinary') {
+        pool = roll < 70 ? ['title_new', 'title_obs', 'frame_elec'] : (roll < 95 ? ['title_hunter', 'frame_storm'] : ['title_leg', 'frame_torn']);
+    } else if (type === 'epic') {
+        pool = roll < 60 ? ['title_hunter', 'frame_storm'] : (roll < 90 ? ['title_super', 'frame_hail'] : ['title_king', 'frame_der']);
+    } else if (type === 'legendary') {
+        if (roll < 10) pool = ['title_new', 'title_obs', 'frame_elec'];
+        else if (roll < 80) pool = ['title_super', 'frame_hail', 'title_hunter', 'frame_storm'];
+        else pool = ['title_king', 'title_leg', 'frame_torn', 'frame_der'];
+    } else if (type === 'exclusive') {
+        if (roll < 70) pool = ['title_super', 'frame_hail'];
+        else if (roll < 90) pool = ['title_king', 'title_leg', 'frame_torn', 'frame_der'];
+        else pool = ['title_exclusive', 'frame_exclusive'];
+    }
+    
+    let rewardId = pool[Math.floor(Math.random() * pool.length)];
+    myInventory[rewardId] = true; 
+    await fetch(`${FIREBASE_URL}users/${currentUser}/inventory.json`, {method:"PATCH", body:JSON.stringify({[rewardId]:true})});
+    startRouletteAnimation(rewardId, type);
+}
+
+function startRouletteAnimation(winningId, type) {
+    let modal = document.getElementById('rouletteModal');
+    let track = document.getElementById('rouletteTrack');
+    let btn = document.getElementById('rouletteClaimBtn');
+    let title = document.getElementById('rouletteTitle');
+    
+    modal.style.display = "flex"; btn.style.display = "none";
+    title.innerText = i18n[currentLang].opening_case || "Opening case...";
+    track.style.transition = "none"; track.style.transform = "translateX(0px)"; track.innerHTML = "";
+
+    let allItemKeys = type === 'exclusive' ? Object.keys(ITEMS_DB) : Object.keys(ITEMS_DB).filter(key => ITEMS_DB[key].rarity !== 'exclusive');
+
+    let itemsHtml = "";
+    for(let i = 0; i < 35; i++) {
+        let randomKey = allItemKeys[Math.floor(Math.random() * allItemKeys.length)];
+        if(i === 28) randomKey = winningId; 
+        let item = ITEMS_DB[randomKey];
+        itemsHtml += `<div class="roulette-item ${item.color}"><div class="roulette-item-icon">${item.icon}</div><div>${item.name}</div></div>`;
+    }
+    track.innerHTML = itemsHtml;
+
+    setTimeout(() => {
+        track.style.transition = "transform 5s cubic-bezier(0.15, 0.9, 0.1, 1)";
+        let container = document.querySelector('#rouletteModal .roulette-container');
+        let containerWidth = container.clientWidth; let itemWidth = 110; 
+        let targetOffset = (28 * itemWidth) + (itemWidth / 2) - (containerWidth / 2);
+        let randomDrift = Math.floor(Math.random() * 80) - 40; 
+        track.style.transform = `translateX(-${targetOffset + randomDrift}px)`;
+
+        setTimeout(() => {
+            let winItem = ITEMS_DB[winningId];
+            let rarityTranslate = "Ordinary";
+            if (currentLang === 'ru') {
+                switch(winItem.rarity) { case "ordinary": rarityTranslate = "Обычный"; break; case "rare": rarityTranslate = "Редкий"; break; case "epic": rarityTranslate = "Эпический"; break; case "legendary": rarityTranslate = "Легендарный"; break; case "exclusive": rarityTranslate = "Эксклюзивный"; break; }
+            } else if (currentLang === 'uk') {
+                switch(winItem.rarity) { case "ordinary": rarityTranslate = "Звичайний"; break; case "rare": rarityTranslate = "Рідкісний"; break; case "epic": rarityTranslate = "Епічний"; break; case "legendary": rarityTranslate = "Легендарний"; break; case "exclusive": rarityTranslate = "Ексклюзивний"; break; }
+            } else {
+                switch(winItem.rarity) { case "ordinary": rarityTranslate = "Ordinary"; break; case "rare": rarityTranslate = "Rare"; break; case "epic": rarityTranslate = "Epic"; break; case "legendary": rarityTranslate = "Legendary"; break; case "exclusive": rarityTranslate = "Exclusive"; break; }
+            }
+            title.innerHTML = `<span style="font-size:14px; display:block; color:#94a3b8; text-transform:uppercase; font-weight:normal; margin-bottom:5px;">Rarity: ${rarityTranslate}</span><span class="${winItem.color}">${winItem.name}</span>`;
+            btn.style.display = "block";
+        }, 5500);
+
+    }, 50);
+}
+
+function closeRoulette() { document.getElementById('rouletteModal').style.display = "none"; }
+
+// ================= РЫНОК =================
+function handleMarketFile(input) {
+    let file = input.files[0]; if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { alert("Файл слишком большой! Максимальный размер 5 МБ."); input.value = ""; return; }
+    document.getElementById('marketFileBtnText').innerText = "⚙️ ...";
+    let reader = new FileReader();
+    reader.onload = function(e) { marketTempPhoto = e.target.result; document.getElementById('marketFileBtnText').innerText = "✓"; };
+    reader.readAsDataURL(file);
+}
+
+async function publishToMarket() {
+    let title = document.getElementById('marketTitleInput').value.trim();
+    let price = parseInt(document.getElementById('marketPriceInput').value);
+    if(!title || !price || isNaN(price) || !marketTempPhoto) return alert("Fill in the fields!");
+
+    let payload = { title: title, price: price, seller: currentUser, photo: marketTempPhoto, time: Date.now() };
+
+    try {
+        await fetch(`${FIREBASE_URL}market/item_${Date.now()}.json`, { method: "PUT", body: JSON.stringify(payload) });
+        alert("Published!");
+        document.getElementById('marketTitleInput').value = ""; document.getElementById('marketPriceInput').value = "";
+        marketTempPhoto = ""; document.getElementById('marketFileBtnText').innerText = "📷";
+        loadMarketList();
+    } catch(e) { }
+}
+
+async function loadMarketList() {
+    let list = document.getElementById('marketListings'); list.innerHTML = `<div style="color:#94a3b8; font-size:13px;">Loading...</div>`;
+    try {
+        let res = await fetch(`${FIREBASE_URL}market.json`); let data = await res.json() || {}; list.innerHTML = "";
+        if(Object.keys(data).length === 0) { list.innerHTML = `<div style="color:#94a3b8; font-size:13px;">Empty market.</div>`; return; }
+        Object.entries(data).forEach(([id, item]) => {
+            list.innerHTML += `<div class="market-item"><div style="font-weight:bold; color:#38bdf8; font-size:16px;">${item.title}</div><div style="font-size:11px; color:#94a3b8; margin-bottom:5px;">Seller: ${item.seller.toUpperCase()}</div><img src="${item.photo}" class="market-img"><button class="btn" style="background:#f59e0b; color:black; font-weight:bold; margin-top:0;" onclick="buyFromMarket('${id}', ${item.price}, '${item.seller}')">Buy ${item.price} ⚡</button></div>`;
+        });
+    } catch(e) { }
+}
+
+async function buyFromMarket(id, price, seller) {
+    if(seller === currentUser) return alert("You cannot buy your own photo!");
+    let br = await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`); let buyerBal = await br.json() || 0;
+    if(buyerBal < price) return alert("Not enough Blisk!");
+    
+    await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`, { method:"PUT", body: buyerBal - price });
+    let sr = await fetch(`${FIREBASE_URL}users/${seller}/balance.json`); let sellerBal = await sr.json() || 0;
+    await fetch(`${FIREBASE_URL}users/${seller}/balance.json`, { method:"PUT", body: sellerBal + price });
+    await fetch(`${FIREBASE_URL}market/${id}.json`, { method:"DELETE" });
+    alert(`Purchased for ${price} ⚡!`); refreshBalanceUI(); loadMarketList();
+}
+
+// ================= ПРОФИЛЬ И КАСТОМИЗАЦИЯ =================
+function handleFileSelect(input) {
+    let file = input.files[0]; if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { alert("Аватар слишком большой! Максимальный размер 2 МБ."); input.value = ""; return; }
+    document.getElementById('fileBtnText').innerText = "✓";
+    let reader = new FileReader();
+    reader.onload = function(e) { base64AvatarData = e.target.result; document.getElementById('myAvatarPreview').src = base64AvatarData; };
+    reader.readAsDataURL(file);
+}
+
+function handleStormPhotoSelect(input) {
+    let file = input.files[0]; if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { alert("Файл слишком большой! Максимальный размер 5 МБ."); input.value = ""; return; }
+    document.getElementById('stormFileBtnText').innerText = "⚙️...";
+    hasExifMetadata = false;
+    EXIF.getData(file, function() {
+        let make = EXIF.getTag(this, "Make"); let model = EXIF.getTag(this, "Model");
+        if (make || model) hasExifMetadata = true;
+    });
+    let reader = new FileReader();
+    reader.onload = function(e) { base64StormPhoto = e.target.result; document.getElementById('stormFileBtnText').innerText = "✓"; };
+    reader.readAsDataURL(file);
+}
+
+async function loadMyProfileFromServer() {
+    try {
+        let res = await fetch(`${FIREBASE_URL}users/${currentUser}/profile.json`); let prof = await res.json();
+        base64AvatarData = prof?.avatar || ""; document.getElementById('profileDesc').value = prof?.desc || "";
+        document.getElementById('myAvatarPreview').src = base64AvatarData || DEFAULT_AVATAR;
+        document.getElementById('myProfilePreviewDesc').innerText = prof?.desc || "...";
+
+        let titleEl = document.getElementById('myProfileTitle');
+        titleEl.innerText = currentUser.toUpperCase(); titleEl.className = "profile-name";
+        let cardBox = document.getElementById('myProfileCardBox');
+        cardBox.style.borderColor = "#34d399"; document.getElementById('myAvatarPreview').className = "profile-avatar";
+
+        if (myEquipped.title && ITEMS_DB[myEquipped.title]) {
+            let t = ITEMS_DB[myEquipped.title]; titleEl.innerText += ` [${t.name}]`; titleEl.classList.add(t.color);
+        }
+        if (myEquipped.frame && ITEMS_DB[myEquipped.frame]) {
+            let f = ITEMS_DB[myEquipped.frame]; cardBox.style.borderColor = "transparent"; document.getElementById('myAvatarPreview').classList.add(f.color);
+        }
+    } catch(e) {}
+}
+
+async function saveProfile() {
+    let desc = document.getElementById('profileDesc').value.trim();
+    try {
+        await fetch(`${FIREBASE_URL}users/${currentUser}/profile.json`, { method: "PUT", body: JSON.stringify({ avatar: base64AvatarData, desc: desc }) }); 
+        alert("Profile updated!"); updateUsersCache();
+    } catch(e) {}
+}
+
+function renderInventoryUI() {
+    let container = document.getElementById('inventoryContainer'); container.innerHTML = "";
+    let keys = Object.keys(myInventory);
+    if(keys.length === 0) { container.innerHTML = `<div style="color:#64748b; font-size:13px;">Empty. Open cases!</div>`; return; }
+
+    keys.forEach(k => {
+        let item = ITEMS_DB[k]; if(!item) return;
+        let isEq = (myEquipped[item.type] === k);
+        container.innerHTML += `<div class="inventory-item ${item.color}"><div><b style="font-size:16px;">${item.icon} ${item.name}</b><div style="font-size:11px; color:#94a3b8;">${item.type === 'title' ? 'Title' : 'Frame'}</div></div><button class="btn" style="width:auto; margin:0; padding:8px 12px; background:${isEq ? '#ef4444' : '#38bdf8'}" onclick="toggleEquip('${k}', '${item.type}')">${isEq ? 'X' : 'V'}</button></div>`;
+    });
+}
+
+async function toggleEquip(itemId, itemType) {
+    if (myEquipped[itemType] === itemId) { myEquipped[itemType] = ""; } else { myEquipped[itemType] = itemId; }
+    await fetch(`${FIREBASE_URL}users/${currentUser}/equipped.json`, { method: "PUT", body: JSON.stringify(myEquipped) });
+    loadMyProfileFromServer(); renderInventoryUI();
+}
+
+// ================= ДНЕВНИК И SQI =================
+function calculateStormSpecs(ktValue, adrenalineValue) {
+    let kt = parseFloat(ktValue) || 0; let adr = parseInt(adrenalineValue) || 1;
+    let sqi = parseFloat((kt * adr).toFixed(1));
+    let rank = "🍃 CALM"; let color = "#38bdf8";
+    if (sqi > 50) { rank = "💀 EPICENTER"; color = "#ef4444"; }
+    else if (sqi > 25) { rank = "🌪️ HARDCORE"; color = "#f59e0b"; }
+    else if (sqi > 10) { rank = "⚡ SUCCESS"; color = "#34d399"; }
+    return { sqi, rank, color };
+}
+
+async function collectMonthlySalary() {
+    try {
+        let resp = await fetch(`${FIREBASE_URL}diaries/${currentUser}.json`); let data = await resp.json() || {}; 
+        let logs = Object.values(data);
+        if(logs.length === 0) { alert("Diary empty!"); return; }
+
+        let paidResp = await fetch(`${FIREBASE_URL}users/${currentUser}/paid_storms.json`);
+        let paidStorms = await paidResp.json() || {};
+        let newSalary = 0; let newlyPaidIds = {}; let newlyPaidCount = 0; let skippedByLimit = 0; let severeStormsPerDay = {};
+
+        logs.forEach(log => {
+            if (!paidStorms[log.id]) {
+                let dayKey = log.date ? log.date.split(' ')[0].substring(0, 5) : "default";
+                let kt = parseFloat(log.kt) || 0;
+                if (!severeStormsPerDay[dayKey]) severeStormsPerDay[dayKey] = 0;
+                if (kt >= 4.0) severeStormsPerDay[dayKey]++;
+                if (kt >= 4.0 && severeStormsPerDay[dayKey] > 3) { skippedByLimit++; return; }
+                let checkedSpecs = calculateStormSpecs(log.kt, log.adrenaline);
+                newSalary += Math.round(checkedSpecs.sqi * 10);
+                newlyPaidIds[log.id] = true; newlyPaidCount++;
+            }
+        });
+
+        if (newlyPaidCount === 0) { alert("🛑 No new payouts."); return; }
+        let balResp = await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`);
+        let currentBalance = await balResp.json() || 0;
+        
+        await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`, { method: "PUT", body: currentBalance + newSalary });
+        await fetch(`${FIREBASE_URL}users/${currentUser}/paid_storms.json`, { method: "PATCH", body: JSON.stringify(newlyPaidIds) });
+        alert(`💰 Salary given: +${newSalary} ⚡`); refreshBalanceUI();
+    } catch(e) { }
+}
+
+async function saveLog() {
+    let loc = document.getElementById("stormLocation").value.trim(); 
+    if (!loc) { alert("Enter location!"); return; }
+    let yr = document.getElementById("stormYear").value.toString();
+    let sel = document.getElementById("stormType"); let kt = parseFloat(sel.value);
+    let name = sel.options[sel.selectedIndex].text.split(" (")[0]; 
+    
+    if (kt >= 3.0 && !base64StormPhoto) { alert("🛑 Photo is required for supercells!"); return; }
+    if (kt >= 3.0 && !hasExifMetadata) { alert("🛑 ANTICHEAT! Screenshots disabled."); return; }
+    
+    let entryId = "storm_" + Date.now() + "_" + Math.floor(Math.random()*1000);
+    let entry = { id: entryId, username: currentUser, location: loc, type: name, kt: kt, adrenaline: currentAdrenaline, photo: base64StormPhoto, date: `${new Date().toLocaleDateString("ru-RU")} ${new Date().toLocaleTimeString("ru-RU")} ${yr}`, year: yr };
+    
+    try { await fetch(`${FIREBASE_URL}diaries/${currentUser}/${entryId}.json`, { method: "PUT", body: JSON.stringify(entry) }); } catch(e){}
+
+    document.getElementById("stormLocation").value = ""; document.getElementById("stormFileBtnText").innerText = "📷";
+    base64StormPhoto = ""; hasExifMetadata = false; sel.selectedIndex = 0; currentAdrenaline = 5; checkSuperDerecho(); downloadFromCloud();
+}
+
+async function deleteLog(id) {
+    if (confirm("Delete entry?")) {
+        try { await fetch(`${FIREBASE_URL}diaries/${currentUser}/${id}.json`, { method: "DELETE" }); } catch(e){}
+        downloadFromCloud();
+    }
+}
+
+// 🛠️ ИСПРАВЛЕНО: Вывод локации в дневнике
+function renderDiaryUI() {
+    let yr = document.getElementById("stormYear").value.toString();
+    let storms = fullDiaryData.filter(item => item.year === yr);
+    document.getElementById("statsPanel").style.display = fullDiaryData.length === 0 ? "none" : "block";
+    document.getElementById("statsCount").innerText = storms.length;
+    
+    let total = 0; storms.forEach(s => { let calculated = calculateStormSpecs(s.kt, s.adrenaline); total += calculated.sqi; });
+    let avg = storms.length > 0 ? parseFloat((total / storms.length).toFixed(1)) : 0; 
+    document.getElementById("statsAvg").innerText = avg;
+    
+    let list = document.getElementById("logList");
+    if(list) {
+        list.innerHTML = fullDiaryData.length === 0 ? "Empty." : "";
+        fullDiaryData.forEach(item => {
+            let specs = calculateStormSpecs(item.kt, item.adrenaline); 
+            let imgTag = item.photo ? `<img class="storm-preview-img" src="${item.photo}">` : "";
+            let card = document.createElement("div"); 
+            card.className = "log-item"; card.style.borderLeftColor = specs.color;
+            card.innerHTML = `
+                <div class="delete-log" onclick="deleteLog('${item.id}')">×</div>
+                <div>${item.date}</div>
+                <div class="log-title">${item.type}</div>
+                <div class="log-meta"><span>📍 ${item.location || 'Unknown'}</span> | <span>SQI: ${specs.sqi}</span></div>
+                ${imgTag}
+            `;
+            list.appendChild(card);
+        });
+    }
+}
+
+async function downloadFromCloud() {
+    if(!currentUser) return;
+    try {
+        let res = await fetch(`${FIREBASE_URL}diaries/${currentUser}.json`);
+        if (res.ok) {
+            let data = await res.json(); fullDiaryData = data ? Object.values(data) : [];
+            renderDiaryUI();
+        }
+    } catch(e) {}
+}
+
+function changeAdr(d) { 
+    if (document.getElementById("stormType").selectedIndex === 9) return; 
+    currentAdrenaline = Math.max(1, Math.min(10, currentAdrenaline + d)); 
+    document.getElementById("adrVal").innerText = currentAdrenaline; 
+}
+
+function checkSuperDerecho() { 
+    let s = document.getElementById("stormType"); 
+    if (s.selectedIndex === 9) { currentAdrenaline = 10; document.getElementById("minusBtn").disabled = true; document.getElementById("plusBtn").disabled = true; } 
+    else { document.getElementById("minusBtn").disabled = false; document.getElementById("plusBtn").disabled = false; } 
+    document.getElementById("adrVal").innerText = currentAdrenaline; 
+}
+
+// 🛠️ ИСПРАВЛЕНО: Рамки и титулы в Лидерборде
+async function renderLeaderboard() {
+    let tbody = document.getElementById("leaderboardBody"); if(!tbody) return;
+    try {
+        let rLogs = await fetch(`${FIREBASE_URL}diaries.json`); let rUsers = await fetch(`${FIREBASE_URL}users.json`);
+        let dObj = await rLogs.json() || {}; let uObj = await rUsers.json() || {};
+        tbody.innerHTML = ""; let usersRating = [];
+
+        Object.keys(uObj).forEach(u => {
+            let sRaw = dObj[u] || {}; let storms = Object.values(sRaw); let verifiedSqiSum = 0;
+            storms.forEach(storm => { let verified = calculateStormSpecs(storm.kt, storm.adrenaline); verifiedSqiSum += verified.sqi; });
+            let ava = uObj[u].profile ? uObj[u].profile.avatar : "";
+            let eq = uObj[u].equipped || {};
+            usersRating.push({ name: u, count: storms.length, totalSqi: verifiedSqiSum, avatar: ava, equipped: eq });
+        });
+
+        usersRating.sort((a,b) => b.totalSqi - a.totalSqi);
+        usersRating.forEach((user, index) => {
+            let f = user.equipped.frame && ITEMS_DB[user.equipped.frame] ? ITEMS_DB[user.equipped.frame].color : "";
+            let t = user.equipped.title && ITEMS_DB[user.equipped.title] ? ITEMS_DB[user.equipped.title] : null;
+            let titleHtml = t ? `<br><span class="hunter-title ${t.color}">${t.icon} ${t.name}</span>` : "";
+
+            let row = document.createElement("tr");
+            row.innerHTML = `
+                <td>#${index + 1}</td>
+                <td style="display:flex;align-items:center;gap:10px;">
+                    <img class="leader-avatar ${f}" src="${user.avatar || DEFAULT_AVATAR}">
+                    <div>
+                        <span class="hunter-link" onclick="viewHunterProfile('${user.name}')">${user.name.toUpperCase()}</span>
+                        ${titleHtml}
+                    </div>
+                </td>
+                <td>${user.count}</td>
+                <td style="color:#f59e0b;font-weight:bold;">${user.totalSqi.toFixed(1)}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    } catch(e) {}
+}
+
+async function reportCheater() {
+    if(!targetedCheater) return;
+    if(confirm(`Ban ${targetedCheater.toUpperCase()}?`)) {
+        try {
+            await fetch(`${FIREBASE_URL}diaries/${targetedCheater}.json`, { method: "DELETE" });
+            document.getElementById('viewedProfileCard').style.display = "none"; renderLeaderboard();
+        } catch(e) {}
+    }
+}
+
+async function viewHunterProfile(username) {
+    let card = document.getElementById('viewedProfileCard'); card.style.display = "flex"; targetedCheater = username;
+    try {
+        let res = await fetch(`${FIREBASE_URL}users/${username.toLowerCase()}/profile.json`); let prof = await res.json();
+        let diariesRes = await fetch(`${FIREBASE_URL}diaries/${username.toLowerCase()}.json`); let diariesData = await diariesRes.json() || {};
+        let latestStorm = Object.values(diariesData).pop();
+        document.getElementById('viewedName').innerText = username.toUpperCase();
+        document.getElementById('viewedAvatar').src = (prof && prof.avatar) ? prof.avatar : DEFAULT_AVATAR;
+        let stormImgHtml = (latestStorm && latestStorm.photo) ? `<br><img src="${latestStorm.photo}" style="width:100%; max-height:150px; object-fit:cover; border-radius:6px; border:1px solid #ef4444;">` : "";
+        document.getElementById('viewedDesc').innerHTML = ((prof && prof.desc) ? prof.desc : "No info.") + stormImgHtml;
+    } catch(e) {}
+}
+
+async function createGameTournament() {
+    let name = document.getElementById('tourName').value.trim(); if(!name) return;
+    try {
+        let balResp = await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`); let currentBalance = await balResp.json() || 0;
+        if (currentBalance < 500) { alert(`Not enough Blisk!`); return; }
+        let newBalance = currentBalance - 500; let tourId = "tour_" + Date.now();
+        await fetch(`${FIREBASE_URL}users/${currentUser}/balance.json`, { method: "PUT", body: newBalance });
+        
+        let tourData = { id: tourId, name: name, creator: currentUser, status: "Active (Season 1)", members: { [currentUser]: { joined: true } } };
+        await fetch(`${FIREBASE_URL}tournaments/${tourId}.json`, { method: "PUT", body: JSON.stringify(tourData) });
+        document.getElementById('tourName').value = ""; refreshBalanceUI(); renderTournaments();
+    } catch(e) {}
+}
+
+// 🛠️ ИСПРАВЛЕНО: Рамки в Турнирах
+async function renderTournaments() {
+    let listDiv = document.getElementById('tournamentsList'); if(!listDiv) return;
+    listDiv.innerHTML = "Loading...";
+    try {
+        let res = await fetch(`${FIREBASE_URL}tournaments.json`); let tours = await res.json() || {};
+        let rLogs = await fetch(`${FIREBASE_URL}diaries.json`); let dObj = await rLogs.json() || {};
+        let rUsers = await fetch(`${FIREBASE_URL}users.json`); let uObj = await rUsers.json() || {};
+        listDiv.innerHTML = "";
+
+        Object.values(tours).forEach(t => {
+            if(!t) return;
+            let membersList = t.members ? Object.keys(t.members) : []; let count = membersList.length;
+            let isMember = t.members && t.members[currentUser] !== undefined;
+            let hasAdminRights = (currentUser === ADMIN_USERNAME) || (t.creator === currentUser);
+
+            let tournamentHunters = [];
+            membersList.forEach(m => {
+                let sRaw = dObj[m] || {}; let storms = Object.values(sRaw); let verifiedSqiSum = 0;
+                storms.forEach(storm => { let verified = calculateStormSpecs(storm.kt, storm.adrenaline); verifiedSqiSum += verified.sqi; });
+                let ava = (uObj[m] && uObj[m].profile) ? uObj[m].profile.avatar : "";
+                let eq = (uObj[m] && uObj[m].equipped) ? uObj[m].equipped : {};
+                tournamentHunters.push({ name: m, totalSqi: verifiedSqiSum, avatar: ava, equipped: eq });
+            });
+
+            tournamentHunters.sort((a,b) => b.totalSqi - a.totalSqi);
+            let rowsHtml = "";
+            tournamentHunters.forEach((hunter, idx) => {
+                let f = hunter.equipped.frame && ITEMS_DB[hunter.equipped.frame] ? ITEMS_DB[hunter.equipped.frame].color : "";
+                rowsHtml += `<tr style="font-size:13px; border-bottom:1px solid #2d2d3f;"><td style="padding:6px 4px; color:#94a3b8;">#${idx+1}</td><td style="padding:6px 4px; display:flex; align-items:center; gap:6px;"><img src="${hunter.avatar || DEFAULT_AVATAR}" class="leader-avatar ${f}" style="width:22px; height:22px; border-radius:50%; object-fit:cover;"><span style="font-weight:bold;">${hunter.name.toUpperCase()}</span></td><td style="padding:6px 4px; text-align:right; color:#f59e0b; font-weight:bold;">${hunter.totalSqi.toFixed(1)}</td></tr>`;
+            });
+
+            let card = document.createElement('div'); card.className = "tournament-card";
+            let btn = isMember ? `<span style="color:#34d399; font-weight:bold;">Joined</span>` : (count >= 30 ? `<span style="color:#ef4444;">Full</span>` : `<button onclick="joinTournament('${t.id}')" style="background:#10b981; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Join</button>`);
+            let adminPanel = hasAdminRights ? `<div style="margin-top:10px; padding-top:5px; border-top:1px dashed #475569;"><button style="background:#f59e0b; border:none; padding:3px 6px; border-radius:4px; font-weight:bold; cursor:pointer;" onclick="manageSeason('${t.id}','${t.status}')">Next Season</button> <button style="background:#ef4444; color:white; border:none; padding:3px 6px; border-radius:4px; font-weight:bold; cursor:pointer;" onclick="deleteTournament('${t.id}')">Delete</button></div>` : "";
+
+            card.innerHTML = `<div class="tournament-header"><div class="tournament-title">🏆 ${t.name}</div>${btn}</div><div class="tournament-meta"><span>Creator: ${t.creator.toUpperCase()}</span> <span>Members: ${count}/30</span></div><table style="width:100%; margin-top:10px; border-collapse:collapse; background:rgba(0,0,0,0.2); padding:8px; border-radius:8px;"><thead><tr style="font-size:11px; text-transform:uppercase; color:#94a3b8; border-bottom:1px solid #475569;"><th style="padding:4px; text-align:left;">Top</th><th style="padding:4px; text-align:left;">Hunter</th><th style="padding:4px; text-align:right;">SQI</th></tr></thead><tbody>${rowsHtml}</tbody></table><div style="font-size:12px; margin-top:10px;">Status: <b style="color:#f59e0b">${t.status}</b></div>${adminPanel}`;
+            listDiv.appendChild(card);
+        });
+    } catch(e) {}
+}
+
+async function joinTournament(tourId) {
+    let res = await fetch(`${FIREBASE_URL}tournaments/${tourId}.json`); let tour = await res.json();
+    if(tour.members && Object.keys(tour.members).length >= 30) return; 
+    await fetch(`${FIREBASE_URL}tournaments/${tourId}/members/${currentUser}.json`, { method: "PUT", body: JSON.stringify({ joined: true }) });
+    renderTournaments();
+}
+
+async function manageSeason(tourId, currentStatus) {
+    let num = parseInt(currentStatus.replace(/\D/g, "")) || 1;
+    await fetch(`${FIREBASE_URL}tournaments/${tourId}/status.json`, { method: "PUT", body: JSON.stringify(`Active (Season ${num + 1})`) }); 
+    renderTournaments();
+}
+
+async function deleteTournament(tourId) {
+    if(confirm("Delete league?")) { await fetch(`${FIREBASE_URL}tournaments/${tourId}.json`, { method: "DELETE" }); renderTournaments(); }
+}
+
+// ================= ИВЕНТЫ =================
+async function loadEventData() {
+    let isAdmin = (currentUser === ADMIN_USERNAME);
+    document.getElementById('eventAdminPanel').style.display = isAdmin ? "block" : "none";
+    try {
+        let res = await fetch(`${FIREBASE_URL}event.json`); let data = await res.json();
+        let codeHtml = (data && data.code) ? data.code : "<div style='text-align:center; color:#94a3b8;'>No active events.</div>";
+        document.getElementById('eventContent').innerHTML = codeHtml;
+        if(isAdmin) { document.getElementById('eventCodeInput').value = (data && data.code) ? data.code : ""; }
+    } catch(e) { document.getElementById('eventContent').innerHTML = "Loading error."; }
+}
+
+async function saveEvent() {
+    let code = document.getElementById('eventCodeInput').value;
+    try { await fetch(`${FIREBASE_URL}event.json`, { method: "PUT", body: JSON.stringify({ code: code }) }); alert("Event published!"); loadEventData(); } 
+    catch(e) { alert("Error saving."); }
+}
+
+// ================= АДМИН ПАНЕЛЬ =================
+async function loadAdminPanel() {
+    if (currentUser !== ADMIN_USERNAME) return;
+    try {
+        let res = await fetch(`${FIREBASE_URL}users.json`); let users = await res.json() || {};
+        let listDiv = document.getElementById('adminUsersList'); listDiv.innerHTML = "";
+        let bRes = await fetch(`${FIREBASE_URL}diaries.json`); let diaries = await bRes.json() || {};
+        
+        Object.entries(users).forEach(([username, data]) => {
+            let bal = data.balance || 0; let stormCount = diaries[username] ? Object.keys(diaries[username]).length : 0;
+            listDiv.innerHTML += `<div class="admin-user-row"><div><b>${username.toUpperCase()}</b><br><span style="color:#64748b;font-size:11px;">${bal} ⚡ | ${stormCount} storms</span></div><button style="background:#34d399;color:#1a1a24;border:none;padding:4px 8px;border-radius:4px;font-size:11px;font-weight:bold;cursor:pointer;" onclick="adminQuickGive('${username}',500)">+500 ⚡</button></div>`;
+        });
+    } catch(e) {}
+}
+
+async function adminGiveBalance() {
+    if (currentUser !== ADMIN_USERNAME) return;
+    let targetUser = document.getElementById('adminTargetUser').value.trim().toLowerCase();
+    let amount = parseInt(document.getElementById('adminGiveAmount').value) || 0;
+    if (!targetUser || !amount) return;
+    try {
+        let res = await fetch(`${FIREBASE_URL}users/${targetUser}/balance.json`); let bal = await res.json() || 0;
+        await fetch(`${FIREBASE_URL}users/${targetUser}/balance.json`, { method: "PUT", body: bal + amount });
+        alert(`Success.`); loadAdminPanel();
+    } catch(e) { }
+}
+
+async function adminQuickGive(username, amount) {
+    if (currentUser !== ADMIN_USERNAME) return;
+    try {
+        let res = await fetch(`${FIREBASE_URL}users/${username}/balance.json`); let bal = await res.json() || 0;
+        await fetch(`${FIREBASE_URL}users/${username}/balance.json`, { method: "PUT", body: bal + amount }); loadAdminPanel();
+    } catch(e) {}
+}
+
+async function adminWipeUser() {
+    if (currentUser !== ADMIN_USERNAME) return;
+    let targetUser = document.getElementById('adminWipeUser').value.trim().toLowerCase();
+    if (!targetUser) return; if (!confirm(`Wipe diary for ${targetUser.toUpperCase()}?`)) return;
+    try { await fetch(`${FIREBASE_URL}diaries/${targetUser}.json`, { method: "DELETE" }); alert(`Cleared.`); } catch(e) { }
+}
+
+// ================= ИНИЦИАЛИЗАЦИЯ И СИСТЕМНЫЕ ФУНКЦИИ =================
+function logout() { 
+    localStorage.removeItem("storm_hunter_logged"); currentUser = ""; switchScreen('loginScreen'); 
+}
+
+function initApp() { 
+    // 🛠️ ИСПРАВЛЕНО: Чтение сохраненного языка при старте
+    let savedLang = localStorage.getItem("storm_lang") || 'en';
+    document.getElementById('langSelect').value = savedLang;
+    changeLang(savedLang);
+
+    let saved = localStorage.getItem("storm_hunter_logged"); 
+    if (saved) { 
+        currentUser = saved; document.getElementById('currentHunter').innerText = saved.toUpperCase(); 
+        if (saved === ADMIN_USERNAME) { document.getElementById('tabAdminBtn').style.display = "block"; }
+        switchScreen('mainAppScreen'); switchTab('diary'); 
+    } else { 
+        switchScreen('loginScreen'); 
+    } 
+}
+
+function triggerExclusiveCase() { openRouletteCase('exclusive', 0); }
+
+window.giveEventKey = async function() {
+    try {
+        let response = await fetch(`${FIREBASE_URL}users/${currentUser}/inventory.json`, {
+            method: "PATCH", body: JSON.stringify({ event_key: true })
+        });
+        if (response.ok) { alert("✅ Ключ записан в базу!"); myInventory['event_key'] = true; } 
+        else { alert("❌ Ошибка записи в базу!"); }
+    } catch(e) { alert("Ошибка сети: " + e); }
+};
+
+initApp();
+</script>
+</body>
+</html>
