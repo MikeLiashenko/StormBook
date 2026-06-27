@@ -126,7 +126,7 @@
         .event-item { background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 12px; margin-bottom: 12px; border-left: 4px solid #8b5cf6; position: relative; animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
         .event-date { font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; font-weight: 600;}
-        .event-text { font-size: 1rem; color: #e2e8f0; line-height: 1.4; margin-bottom: 8px;}
+        .event-text { font-size: 1rem; color: #e2e8f0; line-height: 1.4; margin-bottom: 8px; white-space: pre-wrap;}
         .event-img { width: 100%; max-height: 420px; object-fit: cover; border-radius: 10px; margin-top: 10px; border: 1px solid rgba(255, 255, 255, 0.1); display: none; }
 
         .event-actions { display: none; gap: 8px; margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; }
@@ -143,7 +143,8 @@
         .admin-form label { display: inline-block; background: #475569; color: white; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; text-align: center; transition: 0.2s; }
         .admin-form label:hover { background: #64748b; }
         .form-buttons { display: flex; gap: 10px; margin-top: 5px; }
-        .form-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .form-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s;}
+        .form-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .form-btn.save { background: #10b981; color: #fff; }
         .form-btn.cancel { background: #475569; color: #fff; }
     </style>
@@ -152,17 +153,17 @@
 
     <div class="container">
         <div class="logo-box">
-            <img src="logo.jpg" alt="StormBook Logo" class="main-logo-img">
+            <img src="logo2.png" alt="StormBook Logo" class="main-logo-img">
         </div>
         
         <h1>StormBook</h1>
         <p class="subtitle">Официальные сборки для Погодной Банды</p>
 
-        <a href="ССЫЛКА_НА_ТВОЙ_ОБЛАЧНЫЙ_ДИСК_ИЛИ_ТГ_С_EXE" class="btn btn-windows" target="_blank">
-            💻 Скачать для Windows <span>(171 МБ)</span>
+        <a href="https://drive.google.com/uc?export=download&id=1TEj3bKrs9aOlfpXOcBQ_ff_mV2NC1iYk" class="btn btn-windows" target="_blank" rel="noopener">
+            💻 Скачать для Windows <span>(67 МБ)</span>
         </a>
 
-        <a href="ССЫЛКА_НА_ТВОЙ_ОБЛАЧНЫЙ_ДИСК_ИЛИ_ТГ_С_APK" class="btn btn-android" target="_blank">
+        <a href="https://drive.google.com/uc?export=download&id=1-Dch-gBf4bIF6L_p-fxxwXjyRk1Kmp-v" class="btn btn-android" target="_blank" rel="noopener">
             🤖 Скачать для Android <span>(4.9 МБ)</span>
         </a>
 
@@ -170,7 +171,7 @@
             📅 Доска Ивентов
         </button>
 
-        <a href="ССЫЛКА_НА_ОСНОВНОЙ_САЙТ" class="btn btn-main-site" target="_blank">
+        <a href="https://sqisystem.netlify.app/" class="btn btn-main-site" target="_blank" rel="noopener">
             ← Перейти на основной сайт
         </a>
     </div> 
@@ -205,18 +206,20 @@
 
     <script>
         const BASE_DB_URL = "https://sqisystem-default-rtdb.europe-west1.firebasedatabase.app/events";
-        const ADMIN_PASSWORD = "123"; 
+        // ВАЖНО: Реальная защита данных требует Firebase Security Rules с аутентификацией.
+        // Этот пароль защищает только UI — любой может писать в БД напрямую через REST API.
+        const ADMIN_PASSWORD = "12072025";
 
         let isAdmin = sessionStorage.getItem('stormbook_admin') === 'true';
-        let currentEditId = null; 
-        let uploadedImgBase64 = ""; 
+        let currentEditId = null;
+        let uploadedImgBase64 = "";
 
         const modal = document.getElementById('eventsModal');
         const openBtn = document.getElementById('openEventsBtn');
         const closeBtn = document.getElementById('closeEventsBtn');
         const adminBtn = document.getElementById('adminBtn');
         const eventsContainer = document.getElementById('eventsListContainer');
-        
+
         const adminForm = document.getElementById('adminForm');
         const formTitle = document.getElementById('formTitle');
         const inputDate = document.getElementById('inputDate');
@@ -226,9 +229,23 @@
         const saveFormBtn = document.getElementById('saveFormBtn');
         const cancelFormBtn = document.getElementById('cancelFormBtn');
 
-        openBtn.addEventListener('click', () => { modal.classList.add('show'); updateAdminUI(); loadEvents(); });
-        closeBtn.addEventListener('click', () => { modal.classList.remove('show'); closeForm(); });
-        window.addEventListener('click', (e) => { if (e.target === modal) { modal.classList.remove('show'); closeForm(); } });
+        openBtn.addEventListener('click', () => {
+            modal.classList.add('show');
+            updateAdminUI();
+            loadEvents();
+        });
+
+        closeBtn.addEventListener('click', () => {
+            modal.classList.remove('show');
+            closeForm();
+        });
+
+        window.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('show');
+                closeForm();
+            }
+        });
 
         function updateAdminUI() {
             if (isAdmin) {
@@ -252,7 +269,6 @@
                     return;
                 }
                 fileNameLabel.textContent = file.name;
-                
                 const reader = new FileReader();
                 reader.readAsDataURL(file);
                 reader.onload = () => { uploadedImgBase64 = reader.result; };
@@ -302,31 +318,25 @@
             saveFormBtn.disabled = true;
 
             try {
-                if (currentEditId) {
-                    const updateData = { date: date, text: text };
-                    if (uploadedImgBase64) updateData.imgData = uploadedImgBase64;
+                const url = currentEditId ? `${BASE_DB_URL}/${currentEditId}.json` : `${BASE_DB_URL}.json`;
+                const method = currentEditId ? 'PATCH' : 'POST';
 
-                    await fetch(`${BASE_DB_URL}/${currentEditId}.json`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(updateData)
-                    });
-                } else {
-                    await fetch(`${BASE_DB_URL}.json`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            date: date,
-                            text: text,
-                            imgData: uploadedImgBase64,
-                            timestamp: Date.now()
-                        })
-                    });
-                }
+                const dataPayload = { date, text, timestamp: Date.now() };
+                if (uploadedImgBase64) dataPayload.imgData = uploadedImgBase64;
+
+                const response = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dataPayload)
+                });
+
+                if (!response.ok) throw new Error("Ошибка сервера");
+
                 closeForm();
-                loadEvents();
+                await loadEvents();
             } catch (err) {
-                alert("Ошибка соединения с базой!");
+                console.error(err);
+                alert("Ошибка соединения с базой данных!");
             } finally {
                 saveFormBtn.textContent = "Сохранить";
                 saveFormBtn.disabled = false;
@@ -337,9 +347,11 @@
             eventsContainer.innerHTML = '<p style="color: #94a3b8; text-align: center;">Загрузка ⚡...</p>';
             try {
                 const response = await fetch(`${BASE_DB_URL}.json`);
+                if (!response.ok) throw new Error("Network response was not ok");
+
                 const data = await response.json();
                 eventsContainer.innerHTML = '';
-                
+
                 if (!data) {
                     eventsContainer.innerHTML = '<p style="color: #94a3b8; text-align: center;">Пока нет активных ивентов.</p>';
                     return;
@@ -348,45 +360,80 @@
                 const eventsArray = Object.keys(data).map(key => ({ id: key, ...data[key] }));
                 eventsArray.sort((a, b) => b.timestamp - a.timestamp);
 
-                eventsArray.forEach(event => {
-                    const imgHtml = event.imgData ? `<img src="${event.imgData}" class="event-img" style="display: block;">` : '';
-                    const actionsStyle = isAdmin ? "display: flex;" : "display: none;";
+                const fragment = document.createDocumentFragment();
 
-                    eventsContainer.innerHTML += `
-                        <div class="event-item">
-                            <div class="event-date">${event.date}</div>
-                            <div class="event-text">${event.text}</div>
-                            ${imgHtml}
-                            <div class="event-actions" style="${actionsStyle}">
-                                <button class="action-btn edit" onclick="startEdit('${event.id}', '${event.date}', \`${event.text.replace(/`/g, '\\`').replace(/\n/g, '\\n')}\`)">✏️ Ред.</button>
-                                <button class="action-btn delete" onclick="deleteEvent('${event.id}')">🗑️ Удал.</button>
-                            </div>
-                        </div>
-                    `;
+                eventsArray.forEach(event => {
+                    const item = document.createElement('div');
+                    item.className = 'event-item';
+
+                    const dateEl = document.createElement('div');
+                    dateEl.className = 'event-date';
+                    dateEl.textContent = event.date;
+                    item.appendChild(dateEl);
+
+                    const textEl = document.createElement('div');
+                    textEl.className = 'event-text';
+                    textEl.textContent = event.text;
+                    item.appendChild(textEl);
+
+                    if (event.imgData) {
+                        const img = document.createElement('img');
+                        img.src = event.imgData;
+                        img.className = 'event-img';
+                        img.style.display = 'block';
+                        item.appendChild(img);
+                    }
+
+                    if (isAdmin) {
+                        const actions = document.createElement('div');
+                        actions.className = 'event-actions';
+                        actions.style.display = 'flex';
+
+                        const editBtn = document.createElement('button');
+                        editBtn.className = 'action-btn edit';
+                        editBtn.textContent = '✏️ Ред.';
+                        editBtn.addEventListener('click', () => startEdit(event.id, event.date, event.text));
+
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.className = 'action-btn delete';
+                        deleteBtn.textContent = '🗑️ Удал.';
+                        deleteBtn.addEventListener('click', () => deleteEvent(event.id));
+
+                        actions.appendChild(editBtn);
+                        actions.appendChild(deleteBtn);
+                        item.appendChild(actions);
+                    }
+
+                    fragment.appendChild(item);
                 });
+
+                eventsContainer.appendChild(fragment);
             } catch (error) {
-                eventsContainer.innerHTML = '<p style="color: #ef4444; text-align: center;">Ошибка базы данных.</p>';
+                eventsContainer.innerHTML = '<p style="color: #ef4444; text-align: center;">Ошибка загрузки базы данных.</p>';
             }
         }
 
-        window.deleteEvent = async function(id) {
+        async function deleteEvent(id) {
             if (!confirm("Точно удалить этот ивент?")) return;
             try {
-                await fetch(`${BASE_DB_URL}/${id}.json`, { method: 'DELETE' });
+                const response = await fetch(`${BASE_DB_URL}/${id}.json`, { method: 'DELETE' });
+                if (!response.ok) throw new Error("Ошибка удаления");
                 loadEvents();
-            } catch (err) { alert("Ошибка удаления!"); }
-        };
+            } catch (err) {
+                alert("Ошибка удаления!");
+            }
+        }
 
-        window.startEdit = function(id, date, text) {
+        function startEdit(id, date, text) {
             currentEditId = id;
             formTitle.textContent = "✏️ Редактировать Ивент";
             inputDate.value = date;
             inputText.value = text;
-            uploadedImgBase64 = ""; 
+            uploadedImgBase64 = "";
             fileNameLabel.textContent = "Оставьте пустым, чтобы не менять фото";
             adminForm.style.display = "flex";
             adminForm.scrollIntoView({ behavior: 'smooth' });
-        };
+        }
     </script>
 </body>
 </html>
