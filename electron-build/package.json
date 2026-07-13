@@ -1,0 +1,54 @@
+{
+  "name": "stormbook",
+  "version": "1.1.0",
+  "description": "StormBook - Weather Gang chat app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.weathergang.stormbook",
+    "productName": "StormBook",
+    "asar": true,
+    "files": [
+      "main.js",
+      "StormBookExe.html",
+      "logo2.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "logo2.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "StormBook",
+      "runAfterFinish": true
+    },
+    "directories": {
+      "output": "C:\\Users\\mikel\\AppData\\Local\\StormBookBuild\\dist"
+    }
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  }
+}
