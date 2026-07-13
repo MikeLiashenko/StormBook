@@ -1,0 +1,71 @@
+{
+  "rules": {
+    "usernames": {
+      ".read": true,
+      "$name": {
+        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || data.val() === auth.uid)"
+      }
+    },
+
+    "uidToName": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && $uid === auth.uid"
+      }
+    },
+
+    "bans": {
+      ".read": "auth != null",
+      "$name": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        "until": { ".validate": "newData.isNumber()" },
+        "days":  { ".validate": "newData.isNumber()" }
+      }
+    },
+
+    "users": {
+      ".read": "auth != null",
+      "$name": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (root.child('usernames').child($name).val() === auth.uid && !(root.child('bans').child(root.child('uidToName').child(auth.uid).val()).child('until').val() > now)))",
+        "balance": { ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || !(root.child('bans').child(root.child('uidToName').child(auth.uid).val()).child('until').val() > now))" },
+        "password": { ".validate": false }
+      }
+    },
+
+    "diaries": {
+      ".read": "auth != null",
+      "$name": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (root.child('usernames').child($name).val() === auth.uid && !(root.child('bans').child(root.child('uidToName').child(auth.uid).val()).child('until').val() > now)))"
+      }
+    },
+
+    "chats": {
+      ".read": "auth != null",
+      "$target": {
+        "$msg": {
+          ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || ((!newData.exists() || root.child('usernames').child(newData.child('author').val()).val() === auth.uid) && !(root.child('bans').child(root.child('uidToName').child(auth.uid).val()).child('until').val() > now)))"
+        }
+      }
+    },
+
+    "market":      { ".read": "auth != null", "$id": { ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || !(root.child('bans').child(root.child('uidToName').child(auth.uid).val()).child('until').val() > now))" } },
+    "tournaments": { ".read": "auth != null", "$id": { ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || !(root.child('bans').child(root.child('uidToName').child(auth.uid).val()).child('until').val() > now))" } },
+    "groups":      { ".read": "auth != null", "$id": { ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || !(root.child('bans').child(root.child('uidToName').child(auth.uid).val()).child('until').val() > now))" } },
+    "channels":    { ".read": "auth != null", "$id": { ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || !(root.child('bans').child(root.child('uidToName').child(auth.uid).val()).child('until').val() > now))" } },
+
+    "event": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "reports": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$id": { ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (!data.exists() && !(root.child('bans').child(root.child('uidToName').child(auth.uid).val()).child('until').val() > now)))" }
+    },
+
+    "admins": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

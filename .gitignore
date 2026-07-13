@@ -1,0 +1,20 @@
+# Зависимости и сборки Electron (не хранить в git — тяжёлые, генерируются)
+electron-build/node_modules/
+electron-build/dist/
+electron-build/*.html
+dist/
+
+# Локальные настройки Claude Code
+.claude/
+
+# Готовые бинарники — раздаются через Google Drive, а не через GitHub
+# (GitHub отклоняет файлы > 100 МБ, а StormBook.exe ~180 МБ)
+*.exe
+*.apk
+*.asar
+
+# Системное
+.DS_Store
+Thumbs.db
+
+desktop.ini
