@@ -33,6 +33,18 @@ tasks.register('syncWebAssets', Copy) {
 }
 tasks.named('preBuild') { dependsOn 'syncWebAssets' }
 
+// Готовые артефакты складываем в dist/ в корне репозитория — туда же, куда пишет
+// electron-builder. Один каталог со всем, что уходит в Google Drive, вместо
+// раскопок в app/build/outputs/. dist/ — в .gitignore.
+tasks.register('copyToDist', Copy) {
+    from(layout.buildDirectory.dir('outputs/apk/release')) { include '*.apk' }
+    from(layout.buildDirectory.dir('outputs/bundle/release')) { include '*.aab' }
+    into rootProject.file('../dist')
+}
+tasks.matching { it.name in ['assembleRelease', 'bundleRelease'] }.configureEach {
+    finalizedBy 'copyToDist'
+}
+
 android {
     // namespace — пакет Java-кода (R/BuildConfig, относительные имена классов
     // в манифесте). applicationId — идентификатор приложения в Google Play.

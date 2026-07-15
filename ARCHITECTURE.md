@@ -186,12 +186,29 @@ exit if stale).
 **Never edit a file inside a build dir** — it is overwritten on the next build, so the
 change never reaches the web deploy and vanishes silently.
 
-### Electron output path
+### Where build output goes
 
-`directories.output` is `${env.LOCALAPPDATA}/StormBookBuild/dist` — **outside the repo, on
-purpose**. The repo lives inside OneDrive; a plain `dist/` would push ~180 MB through
-OneDrive sync on every build. The `${env.LOCALAPPDATA}` macro is what keeps that
-machine-independent (it was once hardcoded to one developer's user profile).
+**Everything lands in `dist/` at the repo root**, so one folder holds everything that gets
+uploaded to Google Drive:
+
+| Target | Mechanism | Artifacts |
+|---|---|---|
+| Electron | `directories.output: "../dist"` | `StormBook-Setup-<v>.exe`, `StormBook-<v>-portable.exe` |
+| Android | Gradle `copyToDist` task, which `assembleRelease`/`bundleRelease` are `finalizedBy` | `StormBook-<v>-release.apk`, `StormBook-<v>-release.aab` |
+
+`dist/` is gitignored. Android also keeps its native copies under
+`app/build/outputs/` — `copyToDist` collects them rather than relocating them, so Android
+Studio's expectations are untouched.
+
+This is deliberately **workspace-relative**. Electron's output used to point at
+`${env.LOCALAPPDATA}/StormBookBuild/dist` to keep ~180 MB out of OneDrive sync, but that
+made the output location depend on the machine and scattered artifacts outside the project.
+The repo is being moved out of OneDrive, which removes the reason for the workaround.
+
+> **Interim cost:** while the repo is still inside OneDrive, a full build pushes ~280 MB
+> through it (`StormBook.exe` alone is ~173 MB) plus ~70 MB of Gradle `build/`. Git ignores
+> all of it; OneDrive does not. This is accepted on the way to moving the repo out — don't
+> "fix" it by pointing output back outside the workspace.
 
 ---
 
@@ -297,7 +314,7 @@ Real, currently-true limitations. None are hypothetical.
 | Constraint | Detail |
 |---|---|
 | **The Cyrillic path check is overridden** | The repo lives under `…/Документы/…`; AGP refuses non-ASCII project paths by default, so `android.overridePathCheck=true` is set. See below — it's safe here, but conditionally. |
-| **Gradle output lands in OneDrive** | Building in place writes ~70 MB / ~486 files of `build/` + `.gradle/` inside the repo, which is a OneDrive folder. Git ignores them; **OneDrive does not read `.gitignore`** and re-syncs them after every build. Accepted deliberately in exchange for building in place. (Electron dodges this by writing to `%LOCALAPPDATA%`, since its output is ~180 MB.) |
+| **All build output lands in OneDrive** | Every artifact is workspace-relative by design, and the repo currently sits in OneDrive: a full build syncs ~280 MB of `dist/` plus ~70 MB of Gradle `build/`. Git ignores them; **OneDrive does not read `.gitignore`**. Accepted deliberately — the fix is moving the repo out of OneDrive, not moving output out of the workspace. |
 | **Windows file attributes need Developer Mode** | electron-builder stamps FileVersion/ProductVersion from `package.json`, but its `rcedit` ships inside a `winCodeSign` cache that won't extract without symlink permission. When it fails, the build aborts and any `StormBook.exe` left behind still reports Electron's defaults (`FileVersion 31.7.7`, `ProductName Electron`). Enable **Windows Developer Mode** or build elevated. |
 | **`versionCode` must only increase** | It equals the commit count. Rewriting history downward would lower it and break Play updates. |
 | **The hook stages `index.html` wholesale** | Unstaged edits there get swept into whatever you commit. |

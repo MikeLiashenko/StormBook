@@ -133,7 +133,11 @@ Artifact names carry the version automatically: `StormBook-Setup-<version>.exe` 
 
 Built binaries (`*.exe`, `*.apk`, `*.aab`) are distributed via **Google Drive, not GitHub** — GitHub rejects files over 100 MB and `StormBook.exe` is ~180 MB. They are gitignored; do not commit them, and do not hand-edit them (they are packaged output, not source).
 
-**The repo lives inside OneDrive**, so the Electron build deliberately writes its ~180 MB of output *outside* the repo — `directories.output` is `${env.LOCALAPPDATA}/StormBookBuild/dist`. Do not "simplify" this to a plain `dist/`: that would put hundreds of MB inside OneDrive and have it sync on every build. `${env.LOCALAPPDATA}` is what keeps it machine-independent (it was previously hardcoded to one developer's user profile).
+**Everything buildable lands in `dist/` at the repo root** — Electron via `directories.output: "../dist"`, and the Android APK/AAB via the Gradle `copyToDist` task that `assembleRelease`/`bundleRelease` are `finalizedBy`. One folder holds everything that goes to Google Drive. `dist/` is gitignored.
+
+Keep build output **workspace-relative**. It previously pointed at `${env.LOCALAPPDATA}/StormBookBuild/dist` to dodge OneDrive sync, but that made the output location depend on the machine. The repo is being moved out of OneDrive, so paths inside the workspace are the target state — don't reintroduce an absolute or env-based output path.
+
+Interim cost, until the repo leaves OneDrive: a full build pushes ~280 MB through OneDrive (`StormBook.exe` alone is ~173 MB), plus ~70 MB of Gradle `build/`. Git ignores all of it; **OneDrive does not read `.gitignore`**.
 
 **Android package identity — do not "tidy" these into matching:**
 

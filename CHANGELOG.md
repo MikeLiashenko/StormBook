@@ -4,6 +4,34 @@
 (PATCH = номер коммита), запись сюда добавляет hook `.githooks/post-commit`.
 Правки руками не потеряются — новые записи дописываются сверху.
 
+## [1.1.17] — 2026-07-15
+
+### Build all distributables into dist/ inside the workspace
+
+Electron wrote to ${env.LOCALAPPDATA}/StormBookBuild/dist and Android
+left its artifacts buried in app/build/outputs/, so nothing that ships
+lived in one place and the desktop output wasn't even in the project.
+
+Now everything lands in dist/ at the repo root:
+- electron-builder: directories.output = "../dist"
+- Android: a copyToDist task that assembleRelease/bundleRelease are
+  finalizedBy. It copies rather than relocating buildDir, so Android
+  Studio's layout is untouched and app/build/outputs still works.
+
+dist/ was already gitignored. Verified: a Gradle release build drops
+StormBook-1.1.16-release.{apk,aab} into dist/, and electron-builder
+resolves ../dist and writes there — nothing is created outside the
+workspace any more.
+
+The LOCALAPPDATA path existed to keep ~180 MB out of OneDrive sync, but
+it made output machine-dependent and scattered artifacts outside the
+project. Workspace-relative is the target state ahead of moving the repo
+out of OneDrive.
+
+Interim cost, recorded in the docs: until that move, a full build syncs
+~280 MB of dist/ (StormBook.exe alone is ~173 MB) plus ~70 MB of Gradle
+build/. Git ignores them; OneDrive does not read .gitignore.
+
 ## [1.1.16] — 2026-07-15
 
 ### Allow Android builds from the Cyrillic repo path

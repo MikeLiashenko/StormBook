@@ -71,7 +71,7 @@ npm start          # run it
 npm run build      # → StormBook-Setup-<version>.exe, StormBook-<version>-portable.exe
 ```
 
-Output goes to `%LOCALAPPDATA%\StormBookBuild\dist` — deliberately outside the repo, which lives in OneDrive.
+Artifacts go to **`dist/`** in the repo root (gitignored).
 
 **Android** — Gradle copies the assets itself, so no Node is needed:
 
@@ -91,7 +91,21 @@ Requires `android-build/local.properties` (`sdk.dir=…`) and, for signing, `key
 
 The repo path contains Cyrillic (`…/Документы/…`), which AGP rejects by default. `android.overridePathCheck=true` in [`gradle.properties`](android-build/gradle.properties) lifts that — safe here because there's no NDK/native code, and verified to produce artifacts identical to an ASCII-path build. Re-check it if you ever add native code or enable `minifyEnabled`. See [ARCHITECTURE.md](ARCHITECTURE.md#9-known-constraints).
 
-> Note: Gradle writes ~70 MB of `build/` output inside the repo, and the repo lives in OneDrive. Git ignores it; OneDrive syncs it after every build.
+### Where the artifacts go
+
+Everything builds into **`dist/`** in the repo root — one folder with everything you upload to Drive:
+
+```
+dist/
+  StormBook-Setup-<version>.exe        ← installer   (electron-builder)
+  StormBook-<version>-portable.exe     ← portable    (electron-builder)
+  StormBook-<version>-release.apk      ← sideload    (Gradle copyToDist)
+  StormBook-<version>-release.aab      ← Google Play (Gradle copyToDist)
+```
+
+Build output is **workspace-relative on purpose** — don't point it back outside the project.
+
+> ⚠️ While the repo still lives in OneDrive, a full build syncs ~280 MB of `dist/` (`StormBook.exe` alone is ~173 MB) plus ~70 MB of Gradle `build/`. Git ignores them; **OneDrive doesn't read `.gitignore`**. Moving the repo out of OneDrive is the fix.
 
 ## Versioning
 
