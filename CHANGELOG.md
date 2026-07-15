@@ -4,6 +4,39 @@
 (PATCH = номер коммита), запись сюда добавляет hook `.githooks/post-commit`.
 Правки руками не потеряются — новые записи дописываются сверху.
 
+## [1.1.16] — 2026-07-15
+
+### Allow Android builds from the Cyrillic repo path
+
+The repo lives under …/Документы/…, so every Android build needed a
+copy-to-ASCII-path dance. Setting android.overridePathCheck=true removes
+it and builds run in place.
+
+AGP's "will most likely cause the build to fail on Windows" warning is
+generic: the check guards native toolchains (NDK/CMake/ninja), which do
+mishandle non-ASCII paths. This module has none — pure Java + WebView,
+minifyEnabled false, StormBookCpp not wired in.
+
+Verified rather than assumed. assembleRelease + bundleRelease from the
+Cyrillic path, including a clean --no-build-cache run, produce artifacts
+identical to the ASCII-path build: package com.xcollider.stormbook.app,
+versionCode 15, launchable-activity com.weathergang.stormbook.MainActivity,
+assets uncorrupted (index.html 468 KB, mp4 3789 KB, logo 931 KB),
+signing cert 426c974b…, APK 7.3 MB / AAB 7.2 MB.
+
+Two caveats recorded in gradle.properties, ARCHITECTURE.md and CLAUDE.md
+rather than left implicit:
+
+- The flag suppresses a real diagnostic, and its premise expires. If NDK/
+  native code appears, minifyEnabled is enabled, or AGP is upgraded, the
+  original reason returns and the failure may be obscure. Fallback is
+  unchanged: build from a path without Cyrillic.
+- Gradle now writes ~70 MB / ~486 files of build output inside the repo,
+  which is a OneDrive folder. Git ignores it; OneDrive does not read
+  .gitignore and re-syncs it after every build. Accepted deliberately in
+  exchange for building in place (Electron avoids this by writing to
+  %LOCALAPPDATA%, its output being ~180 MB).
+
 ## [1.1.15] — 2026-07-15
 
 ### Add README.md and ARCHITECTURE.md

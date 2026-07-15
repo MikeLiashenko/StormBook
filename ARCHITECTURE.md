@@ -296,13 +296,39 @@ Real, currently-true limitations. None are hypothetical.
 
 | Constraint | Detail |
 |---|---|
-| **Android needs an ASCII path** | AGP refuses to build when the project path contains non-ASCII characters. The repo lives under `…/Документы/…`, so builds must run from an ASCII path (or set `android.overridePathCheck=true`, which AGP warns may fail on Windows). |
+| **The Cyrillic path check is overridden** | The repo lives under `…/Документы/…`; AGP refuses non-ASCII project paths by default, so `android.overridePathCheck=true` is set. See below — it's safe here, but conditionally. |
+| **Gradle output lands in OneDrive** | Building in place writes ~70 MB / ~486 files of `build/` + `.gradle/` inside the repo, which is a OneDrive folder. Git ignores them; **OneDrive does not read `.gitignore`** and re-syncs them after every build. Accepted deliberately in exchange for building in place. (Electron dodges this by writing to `%LOCALAPPDATA%`, since its output is ~180 MB.) |
 | **Windows file attributes need Developer Mode** | electron-builder stamps FileVersion/ProductVersion from `package.json`, but its `rcedit` ships inside a `winCodeSign` cache that won't extract without symlink permission. When it fails, the build aborts and any `StormBook.exe` left behind still reports Electron's defaults (`FileVersion 31.7.7`, `ProductName Electron`). Enable **Windows Developer Mode** or build elevated. |
 | **`versionCode` must only increase** | It equals the commit count. Rewriting history downward would lower it and break Play updates. |
 | **The hook stages `index.html` wholesale** | Unstaged edits there get swept into whatever you commit. |
 | **`git commit --amend`** | Doesn't change the commit count, so the version ends up one ahead; `--check` flags it. |
 | **No staging environment** | A locally-served copy talks to live production data. |
 | **Camera/mic permissions are vestigial** | `MainActivity` requests `CAMERA` and `RECORD_AUDIO` for calls that no longer exist. Worth reviewing before a Play submission. |
+
+### Why overriding the path check is safe *here*
+
+AGP blocks non-ASCII project paths and warns the build "will most likely fail on Windows".
+That warning is **generic**: the check exists for **native toolchains** — NDK, CMake, ninja
+— which genuinely mishandle such paths. This module has none of that. It's pure Java plus a
+WebView, `minifyEnabled` is `false`, and `StormBookCpp/` is not wired into the Android
+build.
+
+It was verified rather than assumed: `assembleRelease` + `bundleRelease` run from the
+Cyrillic path produce artifacts **identical** to an ASCII-path build — same package
+(`com.xcollider.stormbook.app`), same `versionCode`/`versionName`, same asset sizes
+(`index.html` 468 KB, `.mp4` 3789 KB, `logo2.png` 931 KB), same signing certificate
+(`426c974b…`), same APK/AAB sizes.
+
+**Re-verify the moment any of this changes:**
+
+- native code appears (NDK/CMake — plausible if `StormBookCpp` is ever wired in),
+- `minifyEnabled` is turned on (R8),
+- AGP is upgraded.
+
+The escape hatch is unchanged: copy the repo to a path without Cyrillic and build there.
+Note the flag also **suppresses a genuine diagnostic** — if a toolchain does choke on the
+path on some machine, the failure will be obscure rather than a clear "non-ASCII path"
+message.
 
 ---
 

@@ -28,7 +28,7 @@ The app's UI is in **Russian**, with English and Ukrainian translations built in
 No package manager, bundler, linter, or test setup — `index.html` is plain static HTML with inline `<style>` and `<script>`.
 
 ```bash
-# Serve the folder and open index.html
+# From the repo root — serve the folder and open index.html
 python -m http.server 8123
 ```
 
@@ -81,13 +81,23 @@ cd android-build
 ./gradlew bundleRelease     # → StormBook-<version>-release.aab  (this is what Play wants)
 ```
 
+> On Windows **PowerShell**, `./gradlew` isn't recognized — use the batch script instead:
+> ```powershell
+> cd android-build
+> .\gradlew.bat bundleRelease
+> ```
+
 Requires `android-build/local.properties` (`sdk.dir=…`) and, for signing, `keystore.properties` — copy [`keystore.properties.example`](android-build/keystore.properties.example) and fill it in. Neither is committed.
 
-> ⚠️ **Android builds fail from a path containing non-ASCII characters.** The repo currently lives under `…/Документы/…`, which the Android Gradle Plugin rejects. Build from an ASCII path.
+The repo path contains Cyrillic (`…/Документы/…`), which AGP rejects by default. `android.overridePathCheck=true` in [`gradle.properties`](android-build/gradle.properties) lifts that — safe here because there's no NDK/native code, and verified to produce artifacts identical to an ASCII-path build. Re-check it if you ever add native code or enable `minifyEnabled`. See [ARCHITECTURE.md](ARCHITECTURE.md#9-known-constraints).
+
+> Note: Gradle writes ~70 MB of `build/` output inside the repo, and the repo lives in OneDrive. Git ignores it; OneDrive syncs it after every build.
 
 ## Versioning
 
 `MAJOR.MINOR.PATCH`, where **`PATCH` is the commit number** — so the version rises on every commit and can't be forgotten. `MAJOR`/`MINOR` are edited by hand in `version.json`.
+
+All of these run from the **repo root** (not `electron-build/` or `android-build/`):
 
 ```bash
 node version.mjs            # print

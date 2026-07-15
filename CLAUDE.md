@@ -77,7 +77,9 @@ Serve the folder statically and open `index.html` (`python -m http.server`, or t
 
 All state lives in Firebase, so **a locally-served copy talks to the same live production database** — there is no staging environment. Be deliberate about writes while testing.
 
-**Android builds require an ASCII-only path.** The Android Gradle Plugin refuses to build when the project path contains non-ASCII characters, which the current location (`…/Документы/…`) does. Build from a path without Cyrillic, or set `android.overridePathCheck=true` in `android-build/gradle.properties` (AGP warns this may fail on Windows).
+**Android builds run in place, via an override.** The repo path contains Cyrillic (`…/Документы/…`), which AGP rejects by default, so `android.overridePathCheck=true` is set in `android-build/gradle.properties`. AGP's "will most likely fail on Windows" warning is generic — the check guards **native toolchains** (NDK/CMake), and this module is pure Java + WebView with `minifyEnabled false`. Verified: builds from the Cyrillic path produce artifacts identical to an ASCII-path build.
+
+**Re-verify if native code (NDK/CMake) is added, `minifyEnabled` is enabled, or AGP is upgraded** — then the check's original reason returns and failures may be obscure, because the flag also suppresses the clear diagnostic. Fallback: build from a path without Cyrillic. Note Gradle's ~70 MB of `build/` output lands inside OneDrive (git ignores it; OneDrive doesn't) — accepted deliberately.
 
 ## Architecture: shared Firebase backend
 
