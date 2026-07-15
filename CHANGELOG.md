@@ -4,6 +4,30 @@
 (PATCH = номер коммита), запись сюда добавляет hook `.githooks/post-commit`.
 Правки руками не потеряются — новые записи дописываются сверху.
 
+## [1.1.14] — 2026-07-15
+
+### Set Android applicationId to com.xcollider.stormbook.app
+
+Google Play rejected the bundle: the listing is registered as
+com.xcollider.stormbook.app, while the build declared
+com.weathergang.stormbook. Play reads the package from the manifest, so
+renaming the .aab file has no effect.
+
+Only applicationId changes; namespace stays com.weathergang.stormbook.
+AGP resolves the manifest's relative .MainActivity against namespace, so
+the merged manifest ships package="com.xcollider.stormbook.app" with
+launchable-activity="com.weathergang.stormbook.MainActivity" — verified
+via aapt2 badging, and the class is present in the dex. Changing
+namespace to match without moving the Java package would leave the
+launcher activity unresolvable.
+
+Signing cert is unchanged (426c974b…), matching the shipped 1.1.0.
+
+Consequence, documented in CLAUDE.md: the Play build is now a different
+app from the com.weathergang.stormbook APK distributed via Drive. They
+install side by side and do not update each other; accounts live in
+Firebase Auth so they survive a reinstall.
+
 ## [1.1.13] — 2026-07-15
 
 ### Add CHANGELOG.md, written automatically on every commit

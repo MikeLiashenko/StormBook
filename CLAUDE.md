@@ -129,6 +129,19 @@ Built binaries (`*.exe`, `*.apk`, `*.aab`) are distributed via **Google Drive, n
 
 **The repo lives inside OneDrive**, so the Electron build deliberately writes its ~180 MB of output *outside* the repo — `directories.output` is `${env.LOCALAPPDATA}/StormBookBuild/dist`. Do not "simplify" this to a plain `dist/`: that would put hundreds of MB inside OneDrive and have it sync on every build. `${env.LOCALAPPDATA}` is what keeps it machine-independent (it was previously hardcoded to one developer's user profile).
 
+**Android package identity — do not "tidy" these into matching:**
+
+| | value | what it is |
+|---|---|---|
+| `applicationId` | `com.xcollider.stormbook.app` | the app's identity in Google Play |
+| `namespace` | `com.weathergang.stormbook` | the Java package (`MainActivity`, R, BuildConfig) |
+
+They differ deliberately. The Play listing was created as `com.xcollider.stormbook.app`, and **a package name can never be changed once published**; the Java code lives in `com.weathergang.stormbook` and renaming it would buy nothing. AGP resolves the manifest's relative `.MainActivity` against **`namespace`**, so the merged manifest correctly ships `package="com.xcollider.stormbook.app"` with `launchable-activity="com.weathergang.stormbook.MainActivity"`. Changing `namespace` to match `applicationId` without moving the Java package would make the launcher activity unresolvable at runtime.
+
+Note this also means the Play build is a **different app** from the `com.weathergang.stormbook` APK handed out via Google Drive — the two install side by side and do not update each other. Accounts survive (they live in Firebase Auth, not on-device), so a Drive user just uninstalls the old app and signs in again.
+
+`electron-build/package.json` keeps `appId: com.weathergang.stormbook` — that's the Windows install identity and is unrelated to Play; changing it would orphan existing desktop installs.
+
 **The Android signing keystore (`android-build/stormbook-release.keystore`) must never be committed.** It is gitignored. If it leaks the signing key is compromised; if it is lost, Play Store updates can no longer be signed with the same key — keep a backup outside this repo.
 
 Signing passwords live in `android-build/keystore.properties` (gitignored; `keystore.properties.example` is the committed template). `app/build.gradle` reads them from there — do not inline passwords back into `build.gradle`, which is public.

@@ -34,6 +34,11 @@ tasks.register('syncWebAssets', Copy) {
 tasks.named('preBuild') { dependsOn 'syncWebAssets' }
 
 android {
+    // namespace — пакет Java-кода (R/BuildConfig, относительные имена классов
+    // в манифесте). applicationId — идентификатор приложения в Google Play.
+    // Они РАЗНЫЕ и это нормально: listing в Play заведён на
+    // com.xcollider.stormbook.app, а Java-код лежит в com.weathergang.stormbook.
+    // Менять namespace не нужно — иначе пришлось бы переносить пакет MainActivity.
     namespace 'com.weathergang.stormbook'
     compileSdk 35
     buildToolsVersion '35.0.0'
@@ -42,7 +47,10 @@ android {
     setProperty('archivesBaseName', "StormBook-${appVersionName}")
 
     defaultConfig {
-        applicationId 'com.weathergang.stormbook'
+        // ⚠️ Имя пакета в Google Play НЕЛЬЗЯ поменять после публикации.
+        // Должно совпадать с listing'ом в Play Console, иначе загрузка .aab
+        // отклоняется: «Пакет … должен называться "com.xcollider.stormbook.app"».
+        applicationId 'com.xcollider.stormbook.app'
         minSdk 24
         targetSdk 34
         versionCode appVersionCode
