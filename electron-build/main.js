@@ -1,6 +1,9 @@
 const { app, BrowserWindow, Menu } = require('electron');
 const path = require('path');
 
+// Разрешаем автозапуск видео-заставки (XColliderVideoIcon.mp4) со звуком без клика.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
 Menu.setApplicationMenu(null);
 
 function createWindow() {
@@ -8,9 +11,11 @@ function createWindow() {
     width: 1280,
     height: 800,
     icon: path.join(__dirname, 'logo2.png'),
+    backgroundColor: '#0a0a12',
     webPreferences: {
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      autoplayPolicy: 'no-user-gesture-required'
     }
   });
 

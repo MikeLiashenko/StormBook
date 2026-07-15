@@ -14,7 +14,8 @@
     "files": [
       "main.js",
       "StormBookExe.html",
-      "logo2.png"
+      "logo2.png",
+      "XColliderVideoIcon.mp4"
     ],
     "win": {
       "target": [

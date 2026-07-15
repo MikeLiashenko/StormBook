@@ -1146,23 +1146,65 @@
         @keyframes skel { 100% { transform: translateX(100%); } }
         .skeleton-card { height: 66px; margin-bottom: 10px; }
 
-        /* ===== Splash / сплэш-экран ===== */
+        /* ===== Заставка компании (видео XCollider) ===== */
+        #introVideoWrap {
+            position: fixed; inset: 0; z-index: 30000;
+            display: flex; align-items: center; justify-content: center;
+            background: #000;
+            transition: opacity .6s ease, visibility .6s ease, transform .6s ease;
+        }
+        #introVideoWrap.hide { opacity: 0; visibility: hidden; transform: scale(1.06); }
+        #introVideo { width: 100%; height: 100%; object-fit: contain; background: #000; }
+        #introSkip {
+            position: absolute; bottom: 26px; right: 26px;
+            background: rgba(0,0,0,0.4); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.22);
+            padding: 8px 18px; border-radius: 22px; font-size: 14px; font-weight: 600; cursor: pointer;
+            backdrop-filter: blur(4px); transition: background .2s, color .2s;
+        }
+        #introSkip:hover { background: rgba(0,0,0,0.7); color: #fff; }
+
+        /* ===== Splash / экран загрузки ===== */
         #splashScreen {
             position: fixed; inset: 0; z-index: 20000;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
             background: radial-gradient(circle at 50% 40%, #1b1b2e, #0a0a12);
-            transition: opacity .6s ease, visibility .6s ease;
+            transition: opacity .6s ease, visibility .6s ease, transform .7s ease;
         }
-        #splashScreen.hide { opacity: 0; visibility: hidden; }
-        .splash-logo { font-size: 74px; animation: splashBolt 1.4s ease-in-out infinite; }
-        @keyframes splashBolt {
-            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 14px rgba(56,189,248,0.6)); }
-            50%      { transform: scale(1.12); filter: drop-shadow(0 0 26px rgba(124,108,240,0.9)); }
+        #splashScreen.hide { opacity: 0; visibility: hidden; transform: scale(1.04); }
+        /* Плавное появление содержимого экрана загрузки после видео-заставки (класс .reveal) */
+        #splashScreen .splash-logo-img, #splashScreen .splash-logo,
+        #splashScreen .splash-title, #splashScreen .splash-progress { opacity: 0; }
+        #splashScreen .splash-logo-img, #splashScreen .splash-logo { transition: opacity .7s ease; }
+        #splashScreen .splash-title, #splashScreen .splash-progress {
+            transform: translateY(14px); transition: opacity .6s ease, transform .6s ease;
+        }
+        #splashScreen.reveal .splash-logo-img, #splashScreen.reveal .splash-logo { opacity: 1; }
+        #splashScreen.reveal .splash-title, #splashScreen.reveal .splash-progress { opacity: 1; transform: translateY(0); }
+        #splashScreen.reveal .splash-title { transition-delay: .12s; }
+        #splashScreen.reveal .splash-progress { transition-delay: .22s; }
+        /* Иконка StormBook (logo2.png) вместо молнии */
+        .splash-logo-img {
+            width: 124px; height: 124px; object-fit: contain; border-radius: 28px;
+            animation: splashPulse 1.9s ease-in-out infinite;
+        }
+        .splash-logo { font-size: 74px; animation: splashPulse 1.9s ease-in-out infinite; }
+        @keyframes splashPulse {
+            0%, 100% { transform: scale(1);    filter: drop-shadow(0 0 14px rgba(56,189,248,0.55)); }
+            50%      { transform: scale(1.06); filter: drop-shadow(0 0 30px rgba(124,108,240,0.9)); }
         }
         .splash-title { font-size: 26px; font-weight: 800; letter-spacing: 6px; color: #e2e8f0; text-transform: uppercase; text-shadow: 0 0 18px rgba(56,189,248,0.5); }
-        .splash-bar { width: 160px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
-        .splash-bar span { display: block; height: 100%; width: 40%; border-radius: 4px; background: linear-gradient(90deg, #38bdf8, #7c6cf0); animation: splashLoad 1.1s ease-in-out infinite; }
-        @keyframes splashLoad { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }
+        /* Полоса прогресса с процентами и названием этапа */
+        .splash-progress { width: 270px; display: flex; flex-direction: column; gap: 9px; }
+        .splash-progress-bar { width: 100%; height: 8px; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); }
+        .splash-progress-bar i {
+            display: block; height: 100%; width: 0%;
+            border-radius: 6px;
+            background: linear-gradient(90deg, #38bdf8, #7c6cf0);
+            box-shadow: 0 0 12px rgba(56,189,248,0.6);
+            transition: width .45s cubic-bezier(.4,0,.2,1);
+        }
+        .splash-progress-meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #94a3b8; font-weight: 600; letter-spacing: .3px; }
+        #splashPercent { color: #38bdf8; font-variant-numeric: tabular-nums; }
 
         /* ===== Toasts ===== */
         #toastHost {
@@ -1608,6 +1650,97 @@
         .bought-item { position: relative; }
         .bought-wm-preview { position: absolute; right: 12px; bottom: 46px; width: 34%; max-width: 120px; opacity: 0.85; pointer-events: none; }
 
+        /* ============================================================
+           ПРАВОВАЯ МОДАЛКА — Политика конфиденциальности и Условия
+           ============================================================ */
+        #legalModal {
+            display: none; position: fixed; inset: 0; z-index: 17000;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            align-items: center; justify-content: center; padding: 18px; box-sizing: border-box;
+        }
+        #legalModal.open { display: flex; animation: legalFade .3s ease; }
+        @keyframes legalFade { from { opacity: 0; } to { opacity: 1; } }
+        #legalBox {
+            position: relative; width: 100%; max-width: 560px; max-height: 90vh; overflow: hidden;
+            display: flex; flex-direction: column;
+            background: rgba(23,23,38,0.96); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 22px;
+            box-shadow: 0 30px 80px -20px rgba(0,0,0,0.85);
+            animation: springPop .4s var(--spring);
+        }
+        .legal-hero {
+            position: relative; overflow: hidden; padding: 26px 24px 22px; flex-shrink: 0;
+            background:
+                radial-gradient(600px 200px at 8% -40%, rgba(76,197,255,0.38), transparent 60%),
+                radial-gradient(520px 220px at 112% 0%, rgba(124,108,240,0.32), transparent 55%),
+                linear-gradient(135deg, #1b2a4a, #241a3e);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .legal-hero::after {
+            content: "⚡"; position: absolute; right: -8px; top: -22px; font-size: 140px;
+            opacity: 0.09; transform: rotate(12deg); pointer-events: none; line-height: 1;
+        }
+        .legal-hero-badge {
+            width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+            font-size: 27px; margin-bottom: 13px; position: relative; z-index: 1;
+            background: linear-gradient(135deg, #4cc5ff, #7c6cf0); box-shadow: 0 12px 28px -8px rgba(76,197,255,0.65);
+        }
+        .legal-hero h2 { margin: 0; font-size: 21px; font-weight: 800; color: #fff; letter-spacing: .2px; position: relative; z-index: 1; }
+        .legal-hero p { margin: 5px 0 0; font-size: 12.5px; color: #b9c4e0; position: relative; z-index: 1; }
+        .legal-chip {
+            display: inline-flex; align-items: center; gap: 6px; margin-top: 15px; position: relative; z-index: 1;
+            padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #d7e6ff;
+            background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.15);
+        }
+        .legal-close {
+            position: absolute; top: 16px; right: 16px; z-index: 3;
+            background: rgba(0,0,0,0.32); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+            width: 32px; height: 32px; border-radius: 10px; cursor: pointer; font-size: 15px;
+        }
+        .legal-scroll { overflow-y: auto; padding: 18px 22px 6px; flex: 1 1 auto; min-height: 0; }
+        .legal-scroll::-webkit-scrollbar { width: 8px; }
+        .legal-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 8px; }
+        .legal-card {
+            background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 14px; padding: 15px 16px; margin-bottom: 12px;
+        }
+        .legal-card.intro { background: rgba(76,197,255,0.07); border-color: rgba(76,197,255,0.22); }
+        .legal-card h3 {
+            margin: 0 0 9px; font-size: 14.5px; font-weight: 700; color: #eaf1ff;
+            display: flex; align-items: center; gap: 9px;
+        }
+        .legal-card h3 .n {
+            flex-shrink: 0; width: 24px; height: 24px; border-radius: 8px; font-size: 12px;
+            display: flex; align-items: center; justify-content: center; font-weight: 800; color: #0c0c14;
+            background: linear-gradient(135deg, #4cc5ff, #2f9fe0);
+        }
+        .legal-card p { margin: 0; font-size: 13px; line-height: 1.6; color: #c3ccdf; }
+        .legal-card p + p { margin-top: 8px; }
+        .legal-card ul { margin: 9px 0 0; padding-left: 18px; }
+        .legal-card li { font-size: 12.5px; line-height: 1.55; color: #c3ccdf; margin-bottom: 5px; }
+        .legal-card strong { color: #eaf1ff; }
+        .legal-card a { color: #4cc5ff; text-decoration: none; font-weight: 600; }
+        .legal-card a:hover { text-decoration: underline; }
+        .legal-foot { padding: 6px 22px 20px; flex-shrink: 0; }
+        .legal-open-btn {
+            width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 12px 14px; border-radius: 10px; cursor: pointer;
+            background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+            color: #e2e8f0; font-size: 13.5px; font-weight: 600; transition: all .18s var(--spring);
+        }
+        .legal-open-btn:hover { border-color: var(--accent); transform: translateY(-1px); background: rgba(255,255,255,0.07); }
+        .legal-open-btn .arr { color: #94a3b8; font-size: 18px; line-height: 1; }
+        :root[data-theme="light"] #legalBox { background: rgba(248,250,253,0.98); border-color: rgba(0,0,0,0.08); }
+        :root[data-theme="light"] .legal-hero { background:
+            radial-gradient(600px 200px at 8% -40%, rgba(76,197,255,0.3), transparent 60%),
+            radial-gradient(520px 220px at 112% 0%, rgba(124,108,240,0.24), transparent 55%),
+            linear-gradient(135deg, #2b3f66, #34285a); }
+        :root[data-theme="light"] .legal-card { background: rgba(255,255,255,0.78); border-color: rgba(0,0,0,0.07); }
+        :root[data-theme="light"] .legal-card.intro { background: rgba(76,197,255,0.1); border-color: rgba(76,197,255,0.28); }
+        :root[data-theme="light"] .legal-card h3, :root[data-theme="light"] .legal-card strong { color: #1e293b; }
+        :root[data-theme="light"] .legal-card p, :root[data-theme="light"] .legal-card li { color: #475569; }
+        :root[data-theme="light"] .legal-open-btn { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.1); color: #1e293b; }
+
     </style>
 </head>
 <body>
@@ -1621,11 +1754,181 @@
 <!-- Заглушка античита рынка (показывается при попытке скриншота) -->
 <div class="ss-cover" aria-hidden="true"><span data-i18n="ss_warning">📸 Screenshots are disabled on the market to protect authors.</span></div>
 
-<div id="splashScreen">
-    <div class="splash-logo">⚡</div>
-    <div class="splash-title">StormBook</div>
-    <div class="splash-bar"><span></span></div>
+<!-- Заставка компании: видео XColliderVideoIcon.mp4 (в той же папке) -->
+<div id="introVideoWrap">
+    <video id="introVideo" src="XColliderVideoIcon.mp4" playsinline preload="auto"></video>
+    <button id="introSkip" type="button" onclick="SBLoader.skipIntro()">Пропустить ▸</button>
 </div>
+<div id="splashScreen">
+    <img id="splashLogo" class="splash-logo-img" src="logo2.png" alt="StormBook"
+         onerror="this.style.display='none';var f=document.getElementById('splashLogoFallback');if(f)f.style.display='block';">
+    <div id="splashLogoFallback" class="splash-logo" style="display:none">⚡</div>
+    <div class="splash-title">StormBook</div>
+    <div class="splash-progress">
+        <div class="splash-progress-bar"><i id="splashProgressFill"></i></div>
+        <div class="splash-progress-meta">
+            <span id="splashStage">Инициализация…</span>
+            <span id="splashPercent">0%</span>
+        </div>
+    </div>
+</div>
+
+<!-- ====== Управление заставкой и экраном загрузки (SBLoader) ======
+     Экран загрузки держится до тех пор, пока приложение действительно не готово
+     (сессия проверена и профиль загружен), а не по таймеру. Полоса показывает
+     реальные этапы с процентами. Перед загрузкой играет видео-заставка компании. -->
+<script>
+(function () {
+    // Язык и настройку заставки читаем из localStorage — до загрузки основного скрипта.
+    var lang = 'en';
+    try { lang = localStorage.getItem('storm_lang') || 'en'; } catch (e) {}
+    var showIntro = true;
+    try {
+        var st0 = JSON.parse(localStorage.getItem('storm_settings') || '{}');
+        if (st0 && st0.showIntro === false) showIntro = false;
+    } catch (e) {}
+
+    // Собственная таблица переводов экрана загрузки (нужна до основного i18n).
+    var TR = {
+        en: { init:'Initializing…', server:'Connecting to server…', settings:'Loading settings…',
+              session:'Checking session…', profile:'Loading profile…', almost:'Almost ready…',
+              data:'Loading data…', done:'Done', skip:'Skip ▸' },
+        ru: { init:'Инициализация…', server:'Подключение к серверу…', settings:'Загрузка настроек…',
+              session:'Проверка сессии…', profile:'Загрузка профиля…', almost:'Почти готово…',
+              data:'Загрузка данных…', done:'Готово', skip:'Пропустить ▸' },
+        uk: { init:'Ініціалізація…', server:'Підключення до сервера…', settings:'Завантаження налаштувань…',
+              session:'Перевірка сесії…', profile:'Завантаження профілю…', almost:'Майже готово…',
+              data:'Завантаження даних…', done:'Готово', skip:'Пропустити ▸' }
+    };
+    function tr(k) { return (TR[lang] && TR[lang][k]) || TR.en[k] || k; }
+
+    var S = { pct: 0, ceil: 12, stageKey: 'init', done: false, introDone: false,
+              appReadyCalled: false, readyPending: false, introTimer: null,
+              appStartFn: null, appStarted: false };
+
+    function el(id) { return document.getElementById(id); }
+    function paint() {
+        var f = el('splashProgressFill'), p = el('splashPercent'), st = el('splashStage');
+        var v = Math.round(S.pct);
+        if (f) f.style.width = v + '%';
+        if (p) p.textContent = v + '%';
+        if (st) st.textContent = tr(S.stageKey);
+    }
+    // Плавное «подкрадывание» к мягкому потолку — только ПОСЛЕ заставки, чтобы полоса
+    // не выглядела зависшей во время ожидания сети.
+    setInterval(function () {
+        if (S.done || !S.introDone) return;
+        if (S.pct < S.ceil && S.pct < 96) {
+            S.pct += Math.max(0.2, (S.ceil - S.pct) * 0.05);
+            if (S.pct > S.ceil) S.pct = S.ceil;
+            paint();
+        }
+    }, 350);
+
+    var Loader = {
+        // Установить реальную веху прогресса (только вперёд). stageKey — ключ перевода.
+        set: function (pct, stageKey) {
+            if (typeof pct === 'number') {
+                if (pct > S.pct) S.pct = pct;
+                S.ceil = Math.min(97, pct + 10);
+            }
+            if (stageKey) S.stageKey = stageKey;
+            paint();
+        },
+        // Регистрируем запуск приложения — реальная загрузка данных начнётся ПОСЛЕ заставки.
+        startApp: function (fn) {
+            S.appStartFn = fn;
+            if (S.introDone) this._runApp();
+        },
+        _runApp: function () {
+            if (S.appStarted || !S.appStartFn) return;
+            S.appStarted = true;
+            try { S.appStartFn(); } catch (e) { console.error(e); }
+        },
+        startIntro: function () {
+            var wrap = el('introVideoWrap'), v = el('introVideo');
+            // Заставка выключена в настройках — сразу переходим к загрузке.
+            if (!showIntro || !wrap || !v) {
+                if (v) { try { v.removeAttribute('src'); v.load(); } catch (e) {} }
+                if (wrap) wrap.style.display = 'none';
+                this._endIntro(true);
+                return;
+            }
+            var self = this;
+            var end = function () { self._endIntro(); };
+            v.addEventListener('ended', end);
+            v.addEventListener('error', end);
+            // Страховка: если видео зависло/не декодируется — идём дальше через 20с.
+            S.introTimer = setTimeout(end, 20000);
+            // Воспроизводим СО ЗВУКОМ. Если политика браузера блокирует автозвук —
+            // играем без звука и включаем звук по первому касанию/клавише.
+            v.muted = false; v.volume = 1.0;
+            var pr = v.play();
+            if (pr && pr.catch) pr.catch(function () {
+                v.muted = true;
+                var unmute = function () {
+                    v.muted = false;
+                    document.removeEventListener('pointerdown', unmute);
+                    document.removeEventListener('keydown', unmute);
+                };
+                document.addEventListener('pointerdown', unmute);
+                document.addEventListener('keydown', unmute);
+                var p2 = v.play();
+                if (p2 && p2.catch) p2.catch(end);
+            });
+        },
+        skipIntro: function () { this._endIntro(); },
+        _endIntro: function (instant) {
+            if (S.introDone) return;
+            S.introDone = true;
+            if (S.introTimer) clearTimeout(S.introTimer);
+            var wrap = el('introVideoWrap'), v = el('introVideo'), splash = el('splashScreen');
+            if (v) { try { v.pause(); } catch (e) {} }
+            if (wrap) { wrap.classList.add('hide'); setTimeout(function () { wrap.style.display = 'none'; }, instant ? 0 : 600); }
+            // Красивое появление экрана загрузки.
+            if (splash) splash.classList.add('reveal');
+            paint();
+            // Только теперь запускаем реальную загрузку приложения (после заставки).
+            this._runApp();
+            if (S.readyPending) this._reallyFinish();
+        },
+        // Приложение полностью готово (сессия проверена, профиль и данные загружены).
+        appReady: function () {
+            if (S.appReadyCalled) return;
+            S.appReadyCalled = true;
+            this.set(100, 'done');
+            if (S.introDone) this._reallyFinish();
+            else S.readyPending = true;
+        },
+        _reallyFinish: function () {
+            if (S.done) return;
+            S.done = true;
+            S.pct = 100; S.stageKey = 'done'; paint();
+            var s = el('splashScreen');
+            if (s) { s.classList.add('hide'); setTimeout(function () { if (s) s.style.display = 'none'; }, 700); }
+        }
+    };
+    window.SBLoader = Loader;
+
+    // Перевод кнопки «Пропустить» и стартового текста этапа.
+    var skipBtn = el('introSkip'); if (skipBtn) skipBtn.textContent = tr('skip');
+    S.stageKey = 'init'; paint();
+
+    Loader.startIntro();
+
+    // Ждём загрузку Firebase SDK (прогресс виден только после заставки).
+    (function waitFb(n) {
+        if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+            Loader.set(35, 'server');
+        } else if (n < 200) {
+            setTimeout(function () { waitFb(n + 1); }, 50);
+        }
+    })(0);
+
+    // Абсолютная страховка: не держим экран вечно, если сеть зависла.
+    setTimeout(function () { Loader.appReady(); }, 30000);
+})();
+</script>
 
 <div id="toastHost"></div>
 
@@ -1684,6 +1987,12 @@
         </div>
 
         <div class="settings-section">
+            <div class="settings-label" data-i18n="set_startup">Startup</div>
+            <label class="set-row"><span data-i18n="set_intro">🎬 Show intro splash</span><input type="checkbox" id="fxIntro" onchange="onFxToggle()"></label>
+            <div class="settings-hint" data-i18n="set_intro_hint">Play the company intro video when the app starts.</div>
+        </div>
+
+        <div class="settings-section">
             <div class="settings-label" data-i18n="set_theme">Theme</div>
             <div class="settings-presets">
                 <button class="set-preset" onclick="setTheme('dark')" data-i18n="theme_dark">🌙 Dark</button>
@@ -1706,6 +2015,14 @@
             <div class="settings-hint" data-i18n="privacy_hint">If off, visitors see only your profile, not your storm entries.</div>
         </div>
 
+        <div class="settings-section">
+            <div class="settings-label" data-i18n="set_about">About & Legal</div>
+            <button class="legal-open-btn" onclick="openLegal()">
+                <span data-i18n="legal_open">📜 Privacy Policy &amp; Terms</span>
+                <span class="arr">›</span>
+            </button>
+        </div>
+
         <div class="settings-section" style="border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.06);">
             <div class="settings-label" style="color:#f87171;" data-i18n="set_danger">Danger zone</div>
             <div class="settings-hint" style="margin-top:0; margin-bottom:10px;" data-i18n="acc_delete_info">You can permanently delete your account and all associated data.</div>
@@ -1713,6 +2030,22 @@
         </div>
 
         <button class="btn" style="margin-top:6px;" onclick="closeSettings()" data-i18n="set_done">Done</button>
+    </div>
+</div>
+
+<div id="legalModal" onclick="if(event.target===this)closeLegal()">
+    <div id="legalBox">
+        <button class="legal-close" onclick="closeLegal()">✕</button>
+        <div class="legal-hero">
+            <div class="legal-hero-badge">🛡️</div>
+            <h2 id="legalHeroTitle">Политика конфиденциальности</h2>
+            <p id="legalHeroSub">StormBook · Погодная Банда</p>
+            <span class="legal-chip">🗓️ <span id="legalHeroUpdated">Обновлено: июль 2026</span></span>
+        </div>
+        <div class="legal-scroll" id="legalBody"></div>
+        <div class="legal-foot">
+            <button class="btn" id="legalDoneBtn" onclick="closeLegal()">Понятно</button>
+        </div>
     </div>
 </div>
 
@@ -1774,6 +2107,9 @@
         </div>
         <button class="btn" onclick="auth('login')" data-i18n="btn_login">Login</button>
         <button class="btn btn-secondary" onclick="switchScreen('registerScreen')" data-i18n="btn_create_acc">Create Account</button>
+        <div style="text-align:center; margin-top:14px;">
+            <button onclick="openLegal()" data-i18n="legal_open" style="background:none; border:none; color:#94a3b8; font-size:12.5px; cursor:pointer; text-decoration:underline; padding:6px;">📜 Privacy Policy &amp; Terms</button>
+        </div>
     </div>
 
     <div id="registerScreen" class="screen">
@@ -1992,7 +2328,11 @@
             <div id="eventAdminPanel" style="display:none; background:#252538; padding:15px; border:1px dashed #f59e0b; margin-bottom:15px; border-radius:12px;">
                 <h3 style="color:#f59e0b; margin-top:0; font-size:14px; text-transform:uppercase;" data-i18n="creator_panel">Creator Panel</h3>
                 <textarea id="eventCodeInput" placeholder="Write event HTML/text here..." data-i18n-ph="ph_event_code" style="min-height:150px; font-family:monospace; font-size:12px;"></textarea>
-                <button class="btn" onclick="saveEvent()" data-i18n="publish_event">Publish Event</button>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn" onclick="saveEvent()" data-i18n="publish_event" style="margin-top:0;">Publish Event</button>
+                    <button class="btn" onclick="testEvent()" data-i18n="test_event" style="margin-top:0; background:#8b5cf6; color:#fff;">🧪 Test Event</button>
+                </div>
+                <div class="settings-hint" style="margin-top:8px;" data-i18n="test_event_hint">Preview the event locally — visible only to you, not published.</div>
             </div>
             
             <div id="eventContent" style="background:#1a1a24; padding:20px; border-radius:12px; border:2px solid #38bdf8; min-height:100px;" data-i18n="loading_event">
@@ -2042,6 +2382,12 @@
             </div>
 
             <div id="adminAreaActions" style="display:none;">
+                <div class="admin-section" style="border:1px solid rgba(139,92,246,0.5); background:rgba(139,92,246,0.08);">
+                    <h3 style="color:#a78bfa;" data-i18n="admin_beta">🧪 Beta Tester</h3>
+                    <input type="text" id="adminBetaUser" placeholder="Callsign" data-i18n-ph="ph_username" style="margin-bottom:8px;">
+                    <button class="btn" style="background:#8b5cf6; color:white; padding:10px;" onclick="adminGrantBeta()" data-i18n="admin_beta_btn">🧪 Grant Beta Tester + 500 ⚡</button>
+                    <div class="settings-hint" style="margin-top:8px;" data-i18n="admin_beta_hint">Grants the exclusive "Beta Tester" title + frame and 500 ⚡. For the first 12 Play testers.</div>
+                </div>
                 <div class="admin-section">
                     <h3 data-i18n="admin_give">💰 Give Balance</h3>
                     <input type="text" id="adminTargetUser" placeholder="Username" data-i18n-ph="ph_username" style="margin-bottom:8px;">
@@ -2120,7 +2466,9 @@ const ITEMS_DB = {
     "frame_torn": { name: "Торнадо 🌪️", type: "frame", rarity: "legendary", color: "color-gold", icon: "🌪️" },
     "frame_der": { name: "Деречо 🌬️", type: "frame", rarity: "legendary", color: "color-gold", icon: "🌬️" },
     "title_exclusive": { name: "Владыка Штормов", type: "title", rarity: "exclusive", color: "color-exclusive", icon: "🌌" },
-    "frame_exclusive": { name: "Легенда 👑", type: "frame", rarity: "exclusive", color: "color-exclusive", icon: "🔱" }
+    "frame_exclusive": { name: "Легенда 👑", type: "frame", rarity: "exclusive", color: "color-exclusive", icon: "🔱" },
+    "title_beta": { name: "Бета-тестер", type: "title", rarity: "exclusive", color: "color-exclusive", icon: "🧪" },
+    "frame_beta": { name: "Бета 🧪", type: "frame", rarity: "exclusive", color: "color-exclusive", icon: "🧪" }
 };
 
 const DAILY_REWARDS_DB = {
@@ -2202,7 +2550,9 @@ Object.assign(i18n.en, {
     net_error_prefix: "Network error: ", processing: "⚙️ Processing...", done_lbl: "✓ Done",
     q_delete_entry: "Delete entry?", q_ban: "Ban", q_delete_league: "Delete league?", q_wipe: "Wipe diary for",
     creator_panel: "Creator Panel", publish_event: "Publish Event", th_top: "Top", th_sqi: "SQI",
+    test_event: "🧪 Test Event", test_event_hint: "Preview the event locally — visible only to you, not published.", event_test_shown: "🧪 Test preview shown (not published)",
     admin_panel_title: "🔴 Admin Panel", admin_give: "💰 Give Balance", admin_give_btn: "Give",
+    admin_beta: "🧪 Beta Tester", admin_beta_btn: "🧪 Grant Beta Tester + 500 ⚡", admin_beta_hint: "Grants the exclusive \"Beta Tester\" title + frame and 500 ⚡. For the first 12 Play testers.", admin_beta_ok: "🧪 Beta Tester granted!", admin_beta_nouser: "Hunter not found.",
     admin_wipe: "🗑️ Wipe Diary", admin_wipe_btn: "Wipe", admin_users: "👥 Users"
 });
 Object.assign(i18n.ru, {
@@ -2232,7 +2582,9 @@ Object.assign(i18n.ru, {
     net_error_prefix: "Ошибка сети: ", processing: "⚙️ Обработка...", done_lbl: "✓ Готово",
     q_delete_entry: "Удалить запись?", q_ban: "Забанить", q_delete_league: "Удалить лигу?", q_wipe: "Очистить дневник у",
     creator_panel: "Панель создателя", publish_event: "Опубликовать ивент", th_top: "Топ", th_sqi: "SQI",
+    test_event: "🧪 Тест-ивент", test_event_hint: "Локальный предпросмотр ивента — видите только вы, не публикуется.", event_test_shown: "🧪 Предпросмотр показан (не опубликовано)",
     admin_panel_title: "🔴 Админ-панель", admin_give: "💰 Выдать баланс", admin_give_btn: "Выдать",
+    admin_beta: "🧪 Бета-тестер", admin_beta_btn: "🧪 Выдать Бета-тестера + 500 ⚡", admin_beta_hint: "Выдаёт эксклюзивный титул + рамку «Бета-тестер» и 500 ⚡. Для первых 12 тестеров Google Play.", admin_beta_ok: "🧪 Бета-тестер выдан!", admin_beta_nouser: "Хантер не найден.",
     admin_wipe: "🗑️ Очистить дневник", admin_wipe_btn: "Очистить", admin_users: "👥 Пользователи"
 });
 Object.assign(i18n.uk, {
@@ -2262,7 +2614,9 @@ Object.assign(i18n.uk, {
     net_error_prefix: "Помилка мережі: ", processing: "⚙️ Обробка...", done_lbl: "✓ Готово",
     q_delete_entry: "Видалити запис?", q_ban: "Забанити", q_delete_league: "Видалити лігу?", q_wipe: "Очистити щоденник у",
     creator_panel: "Панель творця", publish_event: "Опублікувати івент", th_top: "Топ", th_sqi: "SQI",
+    test_event: "🧪 Тест-івент", test_event_hint: "Локальний попередній перегляд івенту — бачите лише ви, не публікується.", event_test_shown: "🧪 Перегляд показано (не опубліковано)",
     admin_panel_title: "🔴 Адмін-панель", admin_give: "💰 Видати баланс", admin_give_btn: "Видати",
+    admin_beta: "🧪 Бета-тестер", admin_beta_btn: "🧪 Видати Бета-тестера + 500 ⚡", admin_beta_hint: "Видає ексклюзивний титул + рамку «Бета-тестер» і 500 ⚡. Для перших 12 тестерів Google Play.", admin_beta_ok: "🧪 Бета-тестера видано!", admin_beta_nouser: "Хантера не знайдено.",
     admin_wipe: "🗑️ Очистити щоденник", admin_wipe_btn: "Очистити", admin_users: "👥 Користувачі"
 });
 
@@ -2470,6 +2824,7 @@ Object.assign(i18n.en, {
     settings_title: "⚙️ Settings", set_detail: "Detail level", set_normal: "Normal", set_low: "Low detail",
     set_detail_hint: "Low detail turns off all visual effects for better performance on weak devices.",
     set_effects: "Effects", set_theme: "Theme", set_language: "Language", set_done: "Done",
+    set_startup: "Startup", set_intro: "🎬 Show intro splash", set_intro_hint: "Play the company intro video when the app starts.",
     theme_dark: "🌙 Dark", theme_light: "☀️ Light",
     fx_bg: "🌌 Living background", fx_lightning: "⚡ Lightning", fx_weather: "🌧️ Weather particles",
     fx_noise: "🌫️ Noise film", fx_cursor: "🖥️ Cursor glow", fx_tilt: "🎴 Card 3D + glare",
@@ -2480,6 +2835,7 @@ Object.assign(i18n.ru, {
     settings_title: "⚙️ Настройки", set_detail: "Уровень детализации", set_normal: "Обычный", set_low: "Low detail",
     set_detail_hint: "Low detail отключает все визуальные эффекты для лучшей производительности на слабых устройствах.",
     set_effects: "Эффекты", set_theme: "Тема", set_language: "Язык", set_done: "Готово",
+    set_startup: "Запуск", set_intro: "🎬 Показывать заставку", set_intro_hint: "Проигрывать видео-заставку компании при запуске приложения.",
     theme_dark: "🌙 Тёмная", theme_light: "☀️ Светлая",
     fx_bg: "🌌 Живой фон", fx_lightning: "⚡ Молнии", fx_weather: "🌧️ Частицы погоды",
     fx_noise: "🌫️ Плёнка шума", fx_cursor: "🖥️ Свечение курсора", fx_tilt: "🎴 3D-карточки + блик",
@@ -2490,6 +2846,7 @@ Object.assign(i18n.uk, {
     settings_title: "⚙️ Налаштування", set_detail: "Рівень деталізації", set_normal: "Звичайний", set_low: "Low detail",
     set_detail_hint: "Low detail вимикає всі візуальні ефекти для кращої продуктивності на слабких пристроях.",
     set_effects: "Ефекти", set_theme: "Тема", set_language: "Мова", set_done: "Готово",
+    set_startup: "Запуск", set_intro: "🎬 Показувати заставку", set_intro_hint: "Відтворювати відео-заставку компанії під час запуску застосунку.",
     theme_dark: "🌙 Темна", theme_light: "☀️ Світла",
     fx_bg: "🌌 Живий фон", fx_lightning: "⚡ Блискавки", fx_weather: "🌧️ Частинки погоди",
     fx_noise: "🌫️ Плівка шуму", fx_cursor: "🖥️ Сяйво курсору", fx_tilt: "🎴 3D-картки + блиск",
@@ -2502,19 +2859,22 @@ Object.assign(i18n.en, {
     ph_search: "🔍 Search hunter...", set_privacy: "Privacy", privacy_storms: "🌩️ Show my storms to visitors",
     privacy_hint: "If off, visitors see only your profile, not your storm entries.", set_danger: "Danger zone",
     stat_storms: "Storms", stat_sqi: "Total SQI", storms_private: "🔒 This hunter's storms are private.",
-    onboard_welcome: "👋 Welcome! Set up your profile and preferences, then press Done."
+    onboard_welcome: "👋 Welcome! Set up your profile and preferences, then press Done.",
+    set_about: "About & Legal", legal_open: "📜 Privacy Policy & Terms"
 });
 Object.assign(i18n.ru, {
     ph_search: "🔍 Поиск хантера...", set_privacy: "Приватность", privacy_storms: "🌩️ Показывать мои грозы гостям",
     privacy_hint: "Если выкл — гости видят только профиль, без ваших записей гроз.", set_danger: "Опасная зона",
     stat_storms: "Гроз", stat_sqi: "Всего SQI", storms_private: "🔒 Грозы этого хантера скрыты.",
-    onboard_welcome: "👋 Добро пожаловать! Настройте профиль и параметры, затем нажмите «Готово»."
+    onboard_welcome: "👋 Добро пожаловать! Настройте профиль и параметры, затем нажмите «Готово».",
+    set_about: "О приложении", legal_open: "📜 Политика конфиденциальности"
 });
 Object.assign(i18n.uk, {
     ph_search: "🔍 Пошук хантера...", set_privacy: "Приватність", privacy_storms: "🌩️ Показувати мої грози гостям",
     privacy_hint: "Якщо вимк — гості бачать лише профіль, без ваших записів гроз.", set_danger: "Небезпечна зона",
     stat_storms: "Гроз", stat_sqi: "Всього SQI", storms_private: "🔒 Грози цього хантера приховані.",
-    onboard_welcome: "👋 Ласкаво просимо! Налаштуйте профіль і параметри, потім натисніть «Готово»."
+    onboard_welcome: "👋 Ласкаво просимо! Налаштуйте профіль і параметри, потім натисніть «Готово».",
+    set_about: "Про застосунок", legal_open: "📜 Політика конфіденційності"
 });
 
 // Ключи: жалобы, рынок (подвкладки, покупки, античит), просмотр гроз
@@ -2556,7 +2916,8 @@ Object.assign(i18n.en, {
     item_title_super: "Supercell Hunter", item_title_king: "Lightning King", item_title_leg: "Storm Legend",
     item_frame_elec: "Electric ⚡", item_frame_storm: "Stormy 🌩️", item_frame_hail: "Hail 🧊",
     item_frame_torn: "Tornado 🌪️", item_frame_der: "Derecho 🌬️",
-    item_title_exclusive: "Storm Overlord", item_frame_exclusive: "Legend 👑"
+    item_title_exclusive: "Storm Overlord", item_frame_exclusive: "Legend 👑",
+    item_title_beta: "Beta Tester", item_frame_beta: "Beta 🧪"
 });
 Object.assign(i18n.ru, {
     hint_longpress: "💡 Зажмите сообщение, чтобы удалить / редактировать", msg_edited: "изменено",
@@ -2564,7 +2925,8 @@ Object.assign(i18n.ru, {
     item_title_super: "Охотник за суперъячейками", item_title_king: "Король молний", item_title_leg: "Легенда гроз",
     item_frame_elec: "Электрическая ⚡", item_frame_storm: "Грозовая 🌩️", item_frame_hail: "Град 🧊",
     item_frame_torn: "Торнадо 🌪️", item_frame_der: "Деречо 🌬️",
-    item_title_exclusive: "Владыка Штормов", item_frame_exclusive: "Легенда 👑"
+    item_title_exclusive: "Владыка Штормов", item_frame_exclusive: "Легенда 👑",
+    item_title_beta: "Бета-тестер", item_frame_beta: "Бета 🧪"
 });
 Object.assign(i18n.uk, {
     hint_longpress: "💡 Затисніть повідомлення, щоб видалити / редагувати", msg_edited: "змінено",
@@ -2572,7 +2934,8 @@ Object.assign(i18n.uk, {
     item_title_super: "Мисливець за суперкомірками", item_title_king: "Король блискавок", item_title_leg: "Легенда гроз",
     item_frame_elec: "Електрична ⚡", item_frame_storm: "Грозова 🌩️", item_frame_hail: "Град 🧊",
     item_frame_torn: "Торнадо 🌪️", item_frame_der: "Деречо 🌬️",
-    item_title_exclusive: "Володар Штормів", item_frame_exclusive: "Легенда 👑"
+    item_title_exclusive: "Володар Штормів", item_frame_exclusive: "Легенда 👑",
+    item_title_beta: "Бета-тестер", item_frame_beta: "Бета 🧪"
 });
 
 // Локализованное имя предмета (титул/рамка): ключ item_<id>, с откатом на имя из ITEMS_DB.
@@ -2655,15 +3018,11 @@ function confirmModal(message) {
     });
 }
 
+// Экран загрузки теперь скрывается через SBLoader.appReady() — только когда
+// приложение реально готово (сессия проверена, профиль загружен). См. initApp().
 function hideSplash() {
-    let s = document.getElementById('splashScreen');
-    if (!s) return;
-    s.classList.add('hide');
-    setTimeout(() => { if (s) s.style.display = 'none'; }, 650);
+    if (window.SBLoader) window.SBLoader.appReady();
 }
-window.addEventListener('load', () => setTimeout(hideSplash, 1200));
-// Подстраховка, если событие load уже прошло к моменту выполнения скрипта.
-setTimeout(hideSplash, 2600);
 
 // Возвращает HTML нескольких мерцающих карточек-заглушек для состояния загрузки.
 function skeletonList(n) {
@@ -2743,7 +3102,8 @@ let fxTiltEnabled = true; // читается в обработчике накл
 const FX_KEYS = ['bg', 'lightning', 'weather', 'noise', 'cursor', 'tilt', 'glass', 'spring'];
 let appSettings = {
     theme: 'dark', bg: true, lightning: true, weather: true,
-    noise: true, cursor: true, tilt: true, glass: true, spring: true
+    noise: true, cursor: true, tilt: true, glass: true, spring: true,
+    showIntro: true // показывать видео-заставку при запуске
 };
 
 function loadSettings() {
@@ -2787,7 +3147,7 @@ function applySettings() {
 
 function syncSettingsUI() {
     let s = appSettings;
-    let map = { bg: 'fxBg', lightning: 'fxLightning', weather: 'fxWeather', noise: 'fxNoise', cursor: 'fxCursor', tilt: 'fxTilt', glass: 'fxGlass', spring: 'fxSpring' };
+    let map = { bg: 'fxBg', lightning: 'fxLightning', weather: 'fxWeather', noise: 'fxNoise', cursor: 'fxCursor', tilt: 'fxTilt', glass: 'fxGlass', spring: 'fxSpring', showIntro: 'fxIntro' };
     for (let k in map) { let el = document.getElementById(map[k]); if (el) el.checked = !!s[k]; }
     let priv = document.getElementById('setPrivacy'); if (priv) priv.checked = (myPrivacy !== 'private');
     // подсветка активных пресетов
@@ -2810,6 +3170,169 @@ function closeSettings() {
     }
 }
 
+// ================= ПРАВОВАЯ МОДАЛКА: Политика конфиденциальности и Условия =================
+// Контент хранится по языкам и вставляется при открытии — так текст всегда совпадает
+// с выбранным языком интерфейса и не раздувает основную таблицу i18n.
+const LEGAL_CONTENT = {
+    ru: {
+        title: "Политика конфиденциальности",
+        sub: "StormBook · Погодная Банда",
+        updated: "Обновлено: июль 2026",
+        done: "Понятно",
+        body: `
+        <div class="legal-card intro">
+            <p>StormBook («Погодная Банда») — часть экосистемы <a href="https://mikeliashenko.github.io/GreySkyPortFolio/" target="_blank" rel="noopener noreferrer">GreySky</a>. Настоящий документ объясняет, какие данные обрабатывает приложение и как вы можете ими управлять. Используя StormBook, вы соглашаетесь с изложенным ниже.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">1</span> Какие данные мы собираем</h3>
+            <p>Для регистрации и входа мы используем Firebase Authentication и храним ваш адрес электронной почты. Позывной (callsign) — публичное имя вашего аккаунта. В Firebase Realtime Database сохраняются создаваемый вами контент и игровое состояние:</p>
+            <ul>
+                <li>записи дневника и логи штормов (локация, тип, год, таймстампы);</li>
+                <li>сообщения в «рации», личных чатах и комнатах;</li>
+                <li>изображения: аватар, фото-подтверждения штормов, лоты рынка;</li>
+                <li>профиль: аватар, описание, экипированные титулы и рамки;</li>
+                <li>баланс внутриигровой валюты (⚡), покупки, лоты, участие в лигах и ивентах;</li>
+                <li>данные модерации: ваши жалобы и список заблокированных вами пользователей.</li>
+            </ul>
+            <p>Внутриигровая валюта ⚡ не имеет денежной ценности и не обменивается на реальные деньги.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">2</span> Публичность данных</h3>
+            <p>Ваш позывной, аватар, статистика, записи дневника и лоты на рынке могут быть видны другим пользователям — в таблице лидеров, лигах, на рынке и в профиле. Настройка приватности влияет на отображение записей гроз, но контент, отправленный в общие чаты и комнаты или выставленный на рынок, виден другим участникам.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">3</span> Изображения и метаданные</h3>
+            <p>При загрузке фото приложение обрабатывает файл локально и считывает метаданные EXIF (например, модель камеры) для проверки подлинности. Загруженные изображения сохраняются на сервере и могут содержать метаданные исходного файла. Не загружайте фото, метаданные которых (включая геолокацию) вы не хотите раскрывать. Изображения показываются в дневнике, профиле, таблице лидеров и на рынке.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">4</span> Удаление аккаунта</h3>
+            <p>В настройках доступна функция «Удалить аккаунт». Она безвозвратно удаляет ваш профиль, дневник и учётную запись Firebase Authentication.</p>
+            <p>Обратите внимание: сообщения, ранее отправленные в «рацию», личные чаты и комнаты, выставленные лоты на рынке и отправленные жалобы могут сохраниться как часть общей истории. Для их удаления свяжитесь с командой.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">5</span> Сторонние сервисы</h3>
+            <p>Приложение использует Google Firebase (Realtime Database и Authentication) для хранения данных и авторизации, а также библиотеку exif-js (через CDN jsDelivr) для чтения метаданных изображений. Данные передаются по защищённому соединению HTTPS и обрабатываются согласно условиям Google. Мы не используем стороннюю рекламу или аналитику и не продаём ваши данные.</p>
+            <p>StormBook входит в экосистему <a href="https://mikeliashenko.github.io/GreySkyPortFolio/" target="_blank" rel="noopener noreferrer">GreySky</a> — портфолио-сайт разработчика. Ссылки на актуальные ресурсы публикуются в официальных каналах распространения.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">6</span> Дети</h3>
+            <p>Приложение не предназначено для детей младше 13 лет. Мы сознательно не собираем данные детей младше этого возраста.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">7</span> Контакты</h3>
+            <p>По вопросам, связанным с данной Политикой, свяжитесь с командой через официальные каналы распространения на GitHub или в сообществе.</p>
+        </div>`
+    },
+    en: {
+        title: "Privacy Policy",
+        sub: "StormBook · Weather Gang",
+        updated: "Last updated: July 2026",
+        done: "Got it",
+        body: `
+        <div class="legal-card intro">
+            <p>StormBook (“Weather Gang”) is part of the <a href="https://mikeliashenko.github.io/GreySkyPortFolio/" target="_blank" rel="noopener noreferrer">GreySky</a> ecosystem. This document explains what data the app processes and how you can control it. By using StormBook, you agree to the terms below.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">1</span> What data we collect</h3>
+            <p>We use Firebase Authentication for sign-up and login and store your email address. Your callsign is the public name of your account. Firebase Realtime Database stores the content you create and your game state:</p>
+            <ul>
+                <li>diary entries and storm logs (location, type, year, timestamps);</li>
+                <li>messages in the radio, private chats and rooms;</li>
+                <li>images: avatar, storm photo proofs, marketplace listings;</li>
+                <li>profile: avatar, description, equipped titles and frames;</li>
+                <li>in-app currency balance (⚡), purchases, listings, leagues and events;</li>
+                <li>moderation data: reports you send and users you have blocked.</li>
+            </ul>
+            <p>The in-app currency ⚡ has no monetary value and cannot be exchanged for real money.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">2</span> Public data</h3>
+            <p>Your callsign, avatar, stats, diary entries and marketplace listings may be visible to other users — in the leaderboard, leagues, market and profile. The privacy setting affects how your storm entries are shown, but content sent to shared chats and rooms or listed on the market is visible to other participants.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">3</span> Images and metadata</h3>
+            <p>When you upload a photo, the app processes the file locally and reads EXIF metadata (e.g. camera model) for authenticity checks. Uploaded images are stored on the server and may contain the original file's metadata. Do not upload photos whose metadata (including geolocation) you do not wish to disclose. Images appear in the diary, profile, leaderboard and market.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">4</span> Account deletion</h3>
+            <p>Settings include a “Delete Account” function. It irreversibly deletes your profile, diary and Firebase Authentication account.</p>
+            <p>Note: messages previously sent to the radio, private chats and rooms, active marketplace listings and submitted reports may remain as part of shared history. Contact the team to have them removed.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">5</span> Third-party services</h3>
+            <p>The app uses Google Firebase (Realtime Database and Authentication) for storage and authentication, and the exif-js library (via the jsDelivr CDN) to read image metadata. Data is transmitted over encrypted HTTPS and processed under Google's terms. We do not use third-party advertising or analytics and we do not sell your data.</p>
+            <p>StormBook is part of the <a href="https://mikeliashenko.github.io/GreySkyPortFolio/" target="_blank" rel="noopener noreferrer">GreySky</a> ecosystem — the developer's portfolio website. Links to current resources are published in the official distribution channels.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">6</span> Children</h3>
+            <p>The app is not intended for children under 13. We do not knowingly collect data from children under this age.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">7</span> Contact</h3>
+            <p>For questions about this Policy, contact the team via the official distribution channels on GitHub or in the community.</p>
+        </div>`
+    },
+    uk: {
+        title: "Політика конфіденційності",
+        sub: "StormBook · Погодна Банда",
+        updated: "Оновлено: липень 2026",
+        done: "Зрозуміло",
+        body: `
+        <div class="legal-card intro">
+            <p>StormBook («Погодна Банда») — частина екосистеми <a href="https://mikeliashenko.github.io/GreySkyPortFolio/" target="_blank" rel="noopener noreferrer">GreySky</a>. Цей документ пояснює, які дані обробляє застосунок і як ви можете ними керувати. Користуючись StormBook, ви погоджуєтесь із наведеним нижче.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">1</span> Які дані ми збираємо</h3>
+            <p>Для реєстрації та входу ми використовуємо Firebase Authentication і зберігаємо вашу електронну адресу. Позивний (callsign) — публічне ім'я вашого акаунта. У Firebase Realtime Database зберігаються створюваний вами контент і ігровий стан:</p>
+            <ul>
+                <li>записи щоденника та логи штормів (локація, тип, рік, таймстампи);</li>
+                <li>повідомлення в «рації», особистих чатах і кімнатах;</li>
+                <li>зображення: аватар, фото-підтвердження штормів, лоти ринку;</li>
+                <li>профіль: аватар, опис, екіпіровані титули та рамки;</li>
+                <li>баланс внутрішньоігрової валюти (⚡), покупки, лоти, ліги та івенти;</li>
+                <li>дані модерації: ваші скарги та список заблокованих вами користувачів.</li>
+            </ul>
+            <p>Внутрішньоігрова валюта ⚡ не має грошової цінності й не обмінюється на реальні гроші.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">2</span> Публічність даних</h3>
+            <p>Ваш позивний, аватар, статистика, записи щоденника та лоти на ринку можуть бути видимі іншим користувачам — у таблиці лідерів, лігах, на ринку та у профілі. Налаштування приватності впливає на відображення записів гроз, але контент, надісланий у спільні чати й кімнати або виставлений на ринок, видно іншим учасникам.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">3</span> Зображення та метадані</h3>
+            <p>Під час завантаження фото застосунок обробляє файл локально та зчитує метадані EXIF (наприклад, модель камери) для перевірки справжності. Завантажені зображення зберігаються на сервері та можуть містити метадані вихідного файлу. Не завантажуйте фото, метадані яких (зокрема геолокацію) ви не хочете розкривати. Зображення показуються у щоденнику, профілі, таблиці лідерів і на ринку.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">4</span> Видалення акаунта</h3>
+            <p>У налаштуваннях доступна функція «Видалити акаунт». Вона безповоротно видаляє ваш профіль, щоденник і обліковий запис Firebase Authentication.</p>
+            <p>Зверніть увагу: повідомлення, раніше надіслані в «рацію», особисті чати й кімнати, виставлені лоти на ринку та надіслані скарги можуть зберегтися як частина спільної історії. Для їх видалення зв'яжіться з командою.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">5</span> Сторонні сервіси</h3>
+            <p>Застосунок використовує Google Firebase (Realtime Database та Authentication) для зберігання даних і авторизації, а також бібліотеку exif-js (через CDN jsDelivr) для читання метаданих зображень. Дані передаються захищеним з'єднанням HTTPS і обробляються згідно з умовами Google. Ми не використовуємо сторонню рекламу чи аналітику й не продаємо ваші дані.</p>
+            <p>StormBook входить до екосистеми <a href="https://mikeliashenko.github.io/GreySkyPortFolio/" target="_blank" rel="noopener noreferrer">GreySky</a> — портфоліо-сайт розробника. Посилання на актуальні ресурси публікуються в офіційних каналах розповсюдження.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">6</span> Діти</h3>
+            <p>Застосунок не призначений для дітей молодше 13 років. Ми свідомо не збираємо дані дітей молодше цього віку.</p>
+        </div>
+        <div class="legal-card">
+            <h3><span class="n">7</span> Контакти</h3>
+            <p>З питань щодо цієї Політики зв'яжіться з командою через офіційні канали розповсюдження на GitHub або у спільноті.</p>
+        </div>`
+    }
+};
+function openLegal() {
+    let L = LEGAL_CONTENT[currentLang] || LEGAL_CONTENT.en;
+    document.getElementById('legalHeroTitle').innerText = L.title;
+    document.getElementById('legalHeroSub').innerText = L.sub;
+    document.getElementById('legalHeroUpdated').innerText = L.updated;
+    document.getElementById('legalDoneBtn').innerText = L.done;
+    document.getElementById('legalBody').innerHTML = L.body;
+    document.getElementById('legalModal').classList.add('open');
+}
+function closeLegal() { document.getElementById('legalModal').classList.remove('open'); }
+
 // Приватность: показывать грозы гостям или нет. Пишем в профиль пользователя.
 function onPrivacyToggle() {
     let el = document.getElementById('setPrivacy');
@@ -2818,7 +3341,7 @@ function onPrivacyToggle() {
 }
 
 function onFxToggle() {
-    let map = { bg: 'fxBg', lightning: 'fxLightning', weather: 'fxWeather', noise: 'fxNoise', cursor: 'fxCursor', tilt: 'fxTilt', glass: 'fxGlass', spring: 'fxSpring' };
+    let map = { bg: 'fxBg', lightning: 'fxLightning', weather: 'fxWeather', noise: 'fxNoise', cursor: 'fxCursor', tilt: 'fxTilt', glass: 'fxGlass', spring: 'fxSpring', showIntro: 'fxIntro' };
     for (let k in map) { let el = document.getElementById(map[k]); if (el) appSettings[k] = el.checked; }
     applySettings(); saveSettings();
 }
@@ -4345,6 +4868,15 @@ async function saveEvent() {
     catch(e) { showToast(t('err_saving')); }
 }
 
+// Тест-ивент: локальный предпросмотр кода из панели создателя без публикации.
+// Виден только текущему админу — в базу ничего не пишется.
+function testEvent() {
+    if (!isSiteAdmin) return;
+    let code = document.getElementById('eventCodeInput').value;
+    document.getElementById('eventContent').innerHTML = code || `<div style='text-align:center; color:#94a3b8;'>${t('no_active_events')}</div>`;
+    showToast(t('event_test_shown'), 'success');
+}
+
 // ================= АДМИН ПАНЕЛЬ =================
 // Подвкладки админ-панели: Пользователи / Действия / Жалобы
 function switchAdminTab(tab) {
@@ -4435,6 +4967,28 @@ async function adminGiveBalance() {
     finally { busyAdmin = false; }
 }
 
+// Выдать «Бета-тестера»: эксклюзивный титул + рамка + бонус ⚡.
+// Для первых тестировщиков закрытого теста Google Play. Предметы падают в инвентарь —
+// тестер сам экипирует их из «Инвентаря».
+const BETA_BONUS = 500;
+async function adminGrantBeta() {
+    if (!isSiteAdmin || busyAdmin) return;
+    let target = document.getElementById('adminBetaUser').value.trim().toLowerCase();
+    if (!target) return;
+    busyAdmin = true;
+    try {
+        let uRes = await fetch(`${FIREBASE_URL}users/${target}/balance.json`);
+        let bal = await uRes.json();
+        if (bal === null) { showToast(t('admin_beta_nouser')); return; }
+        await fetch(`${FIREBASE_URL}users/${target}/inventory.json`, { method: "PATCH", body: JSON.stringify({ title_beta: true, frame_beta: true }) });
+        await fetch(`${FIREBASE_URL}users/${target}/balance.json`, { method: "PUT", body: (Number(bal) || 0) + BETA_BONUS });
+        showToast(t('admin_beta_ok'), 'success');
+        document.getElementById('adminBetaUser').value = "";
+        loadAdminPanel();
+    } catch(e) { showToast(t('err_saving')); }
+    finally { busyAdmin = false; }
+}
+
 async function adminQuickGive(username, amount) {
     if (!isSiteAdmin || busyAdmin) return;   // 🛠️ защита от многократного начисления при лагах
     busyAdmin = true;
@@ -4521,22 +5075,26 @@ async function initApp() {
     // Настройки (тема, low detail, эффекты)
     loadSettings();
     applySettings();
+    if (window.SBLoader) SBLoader.set(50, 'settings');
 
     if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
         // SDK не загрузился или конфиг не заполнен — работаем как без сессии.
         console.error("Firebase не инициализирован. Проверьте firebaseConfig и подключение SDK.");
         switchScreen('loginScreen');
+        if (window.SBLoader) SBLoader.appReady();
         return;
     }
 
     // Firebase сам хранит сессию (persistence LOCAL) — реагируем на её изменения.
     firebase.auth().onAuthStateChanged(async (user) => {
+        if (window.SBLoader) SBLoader.set(60, 'session');
         if (user) {
             let callsign = user.displayName;
             if (!callsign) {
                 try { let r = await fetch(`${FIREBASE_URL}uidToName/${user.uid}.json`); callsign = await r.json(); } catch (e) {}
             }
-            if (!callsign) { await firebase.auth().signOut(); switchScreen('loginScreen'); return; }
+            if (!callsign) { await firebase.auth().signOut(); switchScreen('loginScreen'); if (window.SBLoader) SBLoader.appReady(); return; }
+            if (window.SBLoader) SBLoader.set(75, 'profile');
 
             currentUser = callsign;
             document.getElementById('currentHunter').innerText = callsign.toUpperCase();
@@ -4564,8 +5122,10 @@ async function initApp() {
                     currentUser = "";
                     switchScreen('loginScreen');
                     showBanScreen(daysLeft);
+                    if (window.SBLoader) SBLoader.appReady();
                     return;
                 }
+                if (window.SBLoader) SBLoader.set(85, 'almost');
                 myPrivacy = (u && u.privacy) || 'public';
                 myBlocked = (u && u.blocked) || {};
                 needsOnboarding = !!(u && u.onboarded === false); // только для новых аккаунтов
@@ -4576,7 +5136,11 @@ async function initApp() {
                 }
             } catch (e) { isSiteAdmin = (callsign === ADMIN_USERNAME); }
             document.getElementById('tabAdminBtn').style.display = isSiteAdmin ? "block" : "none";
-            switchScreen('mainAppScreen'); switchTab('diary');
+            if (window.SBLoader) SBLoader.set(92, 'data');
+            switchScreen('mainAppScreen');
+            // Ждём реальную загрузку данных ленты (грозы/баланс) — только потом убираем экран.
+            try { await switchTab('diary'); } catch (e) {}
+            if (window.SBLoader) SBLoader.appReady();
             // Новый аккаунт: сначала показываем настройки (онбординг), главное меню — после «Готово».
             if (needsOnboarding) {
                 onboardingActive = true;
@@ -4586,6 +5150,7 @@ async function initApp() {
         } else {
             currentUser = "";
             switchScreen('loginScreen');
+            if (window.SBLoader) SBLoader.appReady();
         }
     });
 }
@@ -4602,7 +5167,8 @@ window.giveEventKey = async function() {
     } catch(e) { showToast(t('net_error_prefix') + e); }
 };
 
-initApp();
+// Реальная загрузка приложения запускается ПОСЛЕ видео-заставки (или сразу, если она выключена).
+if (window.SBLoader) SBLoader.startApp(initApp); else initApp();
 </script>
 
 <!-- ================= АТМОСФЕРНЫЙ ДВИЖОК (aurora/облака/молнии/погода) ================= -->
