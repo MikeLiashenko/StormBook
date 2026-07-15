@@ -10,6 +10,20 @@ if (keystorePropsFile.exists()) {
     keystorePropsFile.withInputStream { keystoreProps.load(it) }
 }
 
+// Содержимое assets/ — копии файлов из корня репозитория (единственный источник).
+// Копируем на каждой сборке, иначе APK уедет со старым index.html.
+// Сам каталог assets/ — в .gitignore: он генерируемый.
+def repoRoot = rootProject.file('..')
+tasks.register('syncWebAssets', Copy) {
+    from(repoRoot) {
+        include 'index.html'
+        include 'logo2.png'
+        include 'XColliderVideoIcon.mp4'
+    }
+    into layout.projectDirectory.dir('src/main/assets')
+}
+tasks.named('preBuild') { dependsOn 'syncWebAssets' }
+
 android {
     namespace 'com.weathergang.stormbook'
     compileSdk 35

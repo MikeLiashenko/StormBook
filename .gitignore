@@ -11,9 +11,9 @@ android-build/build/
 android-build/app/build/
 android-build/local.properties
 
-# Копия веб-приложения в assets — генерируется из корневого StormBookAPK.html
-# перед сборкой (так же, как electron-build/*.html). Источник — корень репозитория.
-android-build/app/src/main/assets/StormBookAPK.html
+# assets/ целиком генерируется gradle-задачей syncWebAssets из корневых файлов
+# (index.html, logo2.png, XColliderVideoIcon.mp4) — источник в корне репозитория.
+android-build/app/src/main/assets/
 
 # КЛЮЧИ ПОДПИСИ — никогда не коммитить. Потеря/утечка keystore означает,
 # что обновления приложения в Play Store больше нельзя подписать тем же ключом.
