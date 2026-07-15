@@ -14,8 +14,7 @@
     ],
     "deny": [
       "Read(./android-build/stormbook-release.keystore)",
-      "Read(./keystore.properties)",
-      "Read(./android-build/local.properties)"
+      "Read(./android-build/keystore.properties)"
     ]
   }
 }
