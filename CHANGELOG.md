@@ -4,6 +4,34 @@
 (PATCH = номер коммита), запись сюда добавляет hook `.githooks/post-commit`.
 Правки руками не потеряются — новые записи дописываются сверху.
 
+## [1.1.18] — 2026-07-15
+
+### Close gaps in .gitignore and generalise the patterns
+
+Tested what would happen if common artifacts appeared, and several were
+not covered. The imminent one: Android Studio is now installed, and
+opening the project creates .idea/ and *.iml — neither was ignored.
+
+Also uncovered: a generic build/, .gradle/ and node_modules/ (only the
+android-build/ and electron-build/ instances were listed), captures/,
+.cxx/, .externalNativeBuild/, .vscode/, .vs/, logs, and C++ build
+leftovers (*.o, *.obj, *.pro.user) — StormBookCpp isn't wired into a
+build but can be compiled locally.
+
+Patterns are now directory-name based rather than path-anchored: a
+directory called build/ or node_modules/ is generated wherever it
+appears, so anchoring it to one location just invites the next gap.
+Verified this is safe — no tracked file lives under such a directory,
+and build.gradle is a file, which a build/ pattern cannot match.
+
+Verified both directions:
+- git ls-files -i -c is empty, i.e. no tracked file became ignored, and
+  all 46 stay tracked (keystore.properties.example still commits, since
+  the keystore.properties pattern is an exact name match);
+- every source, wrapper, gradle-wrapper.jar and shared config is still
+  trackable;
+- a real assembleRelease now leaves ZERO untracked files behind.
+
 ## [1.1.17] — 2026-07-15
 
 ### Build all distributables into dist/ inside the workspace

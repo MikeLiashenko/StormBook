@@ -1,41 +1,60 @@
-# Зависимости и сборки Electron (не хранить в git — тяжёлые, генерируются)
-electron-build/node_modules/
-electron-build/dist/
-electron-build/*.html
+# ─── Генерируемое: сборки, зависимости, кэши ──────────────────────────────
+# Шаблоны намеренно общие (без привязки к каталогу): каталог с таким именем
+# на любом уровне — всегда генерируемый.
+node_modules/
 dist/
+build/
+.gradle/
 
-# Сборка Android: артефакты, кэш Gradle и локальные пути SDK.
-# build.gradle / settings.gradle / gradlew — исходники, они версионируются.
-android-build/.gradle/
-android-build/build/
-android-build/app/build/
-android-build/local.properties
-
-# assets/ целиком генерируется gradle-задачей syncWebAssets из корневых файлов
-# (index.html, logo2.png, XColliderVideoIcon.mp4) — источник в корне репозитория.
+# Копии веб-приложения в сборках. Источник — корневой index.html:
+#   electron-build/  ← node sync-assets.mjs
+#   assets/          ← gradle-задача syncWebAssets
+electron-build/*.html
 android-build/app/src/main/assets/
 
-# КЛЮЧИ ПОДПИСИ — никогда не коммитить. Потеря/утечка keystore означает,
-# что обновления приложения в Play Store больше нельзя подписать тем же ключом.
-# Хранить только в резервной копии вне репозитория.
-# keystore.properties содержит пароли; keystore.properties.example — шаблон, он коммитится.
+# ─── Локальные настройки машины ───────────────────────────────────────────
+# local.properties — путь к Android SDK, у каждого свой.
+local.properties
+.claude/settings.local.json
+.claude/launch.json
+
+# ─── IDE и инструменты ────────────────────────────────────────────────────
+# Android Studio создаст .idea/ и *.iml при первом открытии проекта.
+.idea/
+*.iml
+.vscode/
+.vs/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# ─── КЛЮЧИ ПОДПИСИ — никогда не коммитить ─────────────────────────────────
+# Утечка = ключ скомпрометирован. Потеря = обновления в Play Store больше
+# нельзя подписать тем же ключом. Хранить в резервной копии ВНЕ репозитория.
+# keystore.properties содержит пароли; keystore.properties.example — шаблон,
+# он коммитится (шаблон не совпадает с этим шаблоном имени).
 *.keystore
 *.jks
 keystore.properties
 
-# Локальные настройки Claude Code (settings.json — общий, версионируется)
-.claude/settings.local.json
-.claude/launch.json
-
-# Готовые бинарники — раздаются через Google Drive, а не через GitHub
-# (GitHub отклоняет файлы > 100 МБ, а StormBook.exe ~180 МБ)
+# ─── Готовые бинарники ────────────────────────────────────────────────────
+# Раздаются через Google Drive, а не через GitHub: GitHub отклоняет файлы
+# > 100 МБ, а StormBook.exe ~180 МБ. Всё это складывается в dist/ (см. выше),
+# но дублируем по расширениям — на случай сборки мимо dist/.
 *.exe
 *.apk
 *.aab
 *.asar
 
-# Системное
+# ─── C++ порт (в сборки не подключён, но может собираться локально) ────────
+*.o
+*.obj
+*.pro.user
+
+# ─── Логи ─────────────────────────────────────────────────────────────────
+*.log
+
+# ─── Системное ────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
-
 desktop.ini
