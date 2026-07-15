@@ -12,6 +12,9 @@
 - [ ] `node sync-assets.mjs --check` — копии в сборках совпадают с корневыми файлами.
 - [ ] `node version.mjs --check` — версия консистентна (version.json = число коммитов
       = electron package.json = meta в index.html).
+- [ ] `node changelog.mjs --check` — в CHANGELOG.md есть запись для текущей версии.
+- [ ] Просмотреть верхние записи `CHANGELOG.md` — они собраны из сообщений коммитов,
+      перед релизом их полезно причесать руками (правки не потеряются).
 - [ ] Версия поднимается САМА на каждом коммите (hook `.githooks/pre-commit`,
       PATCH = номер коммита). Руками `versionCode`/`versionName` больше не трогаем —
       Android читает их из `version.json`.

@@ -1,0 +1,218 @@
+# Changelog
+
+Все заметные изменения проекта. Версия поднимается автоматически на каждом коммите
+(PATCH = номер коммита), запись сюда добавляет hook `.githooks/post-commit`.
+Правки руками не потеряются — новые записи дописываются сверху.
+
+## [1.1.13] — 2026-07-15
+
+### Add CHANGELOG.md, written automatically on every commit
+
+Every commit already bumps the version; now each bump also gets a
+CHANGELOG entry built from the commit message. changelog.mjs --seed
+rebuilds the file from git log (it seeded the existing 12 commits),
+--check fails when the current version has no entry.
+
+The hook is post-commit + `git commit --amend --no-verify`, which looks
+roundabout, so both simpler options are recorded as tried and rejected:
+
+- pre-commit cannot read the message — COMMIT_EDITMSG still holds the
+  previous commit's text at that point (verified);
+- commit-msg can read it, but its `git add` never reaches the commit:
+  git snapshots the index first, so the entry lands in the NEXT commit,
+  leaving a permanently lagging changelog (verified against the
+  committed blob, which is how the bug was caught).
+
+--no-verify on the amend stops pre-commit re-running and double-bumping
+the version. Recursion is guarded by STORMBOOK_CHANGELOG_AMEND, and the
+hook stands down during rebase/merge/cherry-pick rather than amending
+someone else's commit. Amending leaves the commit count unchanged, so
+the version stays consistent.
+
+## [1.1.12] — 2026-07-15
+
+### Add automatic versioning tied to commit count
+
+version.json at the repo root is the single source of truth:
+MAJOR.MINOR.PATCH where PATCH = git rev-list --count HEAD, so the
+version rises on every commit and cannot be forgotten. MAJOR/MINOR stay
+manual.
+
+- .githooks/pre-commit runs version.mjs --bump and stages the result.
+  Hooks live in a tracked .githooks/ because .git/hooks is not cloned;
+  enable per machine with `git config core.hooksPath .githooks`.
+  version.mjs --check catches drift if the hook was never enabled.
+- Android reads version.json via Gradle's own JsonSlurper, so an APK
+  build needs neither Node nor git on PATH (same reasoning as the
+  syncWebAssets copy task). versionName = version, versionCode = patch.
+- Artifact names carry the version: StormBook-Setup-<v>.exe,
+  StormBook-<v>-portable.exe, StormBook-<v>-release.apk/.aab.
+- index.html gets a <meta name="app-version"> so the web build reports
+  its version too.
+
+versionCode is the commit count, so it only ever increases — but that
+also means rewriting history downward would break Play Store updates.
+Noted in CLAUDE.md along with the amend and wholesale-git-add caveats.
+
+## [1.1.11] — 2026-07-15
+
+### Correct the security model in CLAUDE.md — rules are deployed
+
+CLAUDE.md claimed the database had no auth rules and that anyone could
+read/write/delete any path. That is false and was never verified; it
+was inherited prose. Probing the live database unauthenticated shows the
+deployed rules match firebase-rules-strict.json exactly: /usernames and
+/event return 200 (.read: true), /users /chats /bans /uidToName /market
+return 401 (auth != null), /admins returns 401 (.read: false). Under the
+lenient firebase-rules.json those would all have been readable.
+
+Also corrects "no Firebase SDK" — the Auth SDK is loaded from the CDN,
+and window.fetch is wrapped to attach auth=<idToken> to every DB
+request, which is what makes the deployed write rules pass.
+
+Records how to re-verify without reading user data, and notes the real
+residual risk: pre-migration accounts may still hold a plaintext
+password field readable by any authenticated user until they next log
+in.
+
+## [1.1.10] — 2026-07-15
+
+### Make Electron build output path machine-independent
+
+directories.output was hardcoded to C:\Users\mikel\AppData\Local\...,
+so on any other machine the build wrote into a stray C:\Users\mikel
+tree. The location itself was deliberate, not accidental: the repo sits
+inside OneDrive, so build output is kept out of the repo to avoid
+syncing ~180 MB on every build. Keeps that intent via
+${env.LOCALAPPDATA}, which is always set on Windows (the only build
+target), so no per-machine setup is needed.
+
+Verified: electron-builder resolved the macro to this machine's
+LOCALAPPDATA (no literal ${env...} directory), and the packaged
+app.asar contains the unified index.html with no router.
+
+## [1.1.9] — 2026-07-15
+
+### Update docs for the single-build layout
+
+CLAUDE.md, RELEASE_CHECKLIST.md and MOBILE_TODO.md all described the
+two-file Exe/APK workflow that no longer exists. Documents the one-build
+rule, the generated build-dir copies, and the AGP non-ASCII path
+constraint (the repo lives under …/Документы/…, which AGP refuses).
+
+MOBILE_TODO items 1-3 (tilt, cursor glow, sticky hover) are now actually
+resolved by the capability detection, so they are marked done rather
+than left as stale TODOs.
+
+Narrows the settings.json deny rule to the real secrets: local.properties
+holds only an SDK path, and denying it blocked legitimate build work.
+
+## [1.1.8] — 2026-07-15
+
+### Generate build-dir copies instead of committing them
+
+The build dirs held hand-copied duplicates of the root files, kept in
+sync by a step documented only in prose. Now they are generated:
+
+- sync-assets.mjs copies index.html/logo2.png/XColliderVideoIcon.mp4
+  into electron-build; wired to npm prestart/prebuild. --check verifies
+  copies match the root without writing (non-zero exit if stale).
+- android assets/ are produced by a native Gradle Copy task
+  (syncWebAssets) that preBuild depends on, so an Android build needs no
+  Node on PATH. The whole assets/ dir is now gitignored.
+
+Also fixes the launcher icons: all five mipmap densities were the same
+byte-identical 1074x1074 931 KB PNG, so Android downscaled a 931 KB
+image to 48px for mdpi. Resized to the proper 48/72/96/144/192 — 4656 KB
+-> 72 KB, which takes the release APK from 11 MB to 7.3 MB.
+
+## [1.1.7] — 2026-07-15
+
+### Collapse Exe/APK builds into a single index.html
+
+StormBookExe.html and StormBookAPK.html were ~477 KB each and differed
+by only 3 hunks (~65 lines), so every change had to be applied twice or
+silently ship a desktop/mobile divergence. All three differences are
+device capabilities, not build-time facts:
+
+- hover-suppression CSS was already inside @media (pointer: coarse),
+  so it is inert on desktop and needed no gating at all;
+- card tilt now branches on
+  TILT_HOVER = matchMedia('(hover: hover) and (pointer: fine)') —
+  cursor-follow tilt for mice, pointerdown tap-tilt for touch.
+
+Both behaviours are preserved byte-for-byte from the builds they came
+from; the unified file diffs against the old Exe only in those two
+regions. index.html now IS the app, so the user-agent router it used to
+hold is gone (one URL, no UA sniffing). Electron and the Android
+WebView both load index.html. SQI_System.html was referenced by nothing
+and is removed.
+
+Verified: app loads with no console errors, TILT_HOVER resolves true on
+desktop, and tilt produces rotateX(1.51deg)/scale(1.012) at 25% and
+inverted signs at 75%, matching the old desktop build.
+
+## [1.1.6] — 2026-07-15
+
+### Add exploratory C++ desktop client (Firebase client, incomplete)
+
+Not wired into any build target. Kept alongside the Electron/Android
+wrappers for reference; StormBook.exe still ships from electron-build.
+
+## [1.1.5] — 2026-07-15
+
+### Add XColliderVideoIcon splash video and app content updates
+
+- New XColliderVideoIcon.mp4 splash, autoplaying without a user
+  gesture (autoplay-policy switch in electron-build/main.js,
+  packaged into electron-build's files list).
+- StormBookExe.html / StormBookAPK.html: new content and i18n
+  strings (en/ru/uk) applied to both builds.
+
+## [1.1.4] — 2026-07-15
+
+### Add Android Gradle project
+
+WebView wrapper around StormBookAPK.html (com.weathergang.stormbook,
+minSdk 24). Signing config reads store/key passwords from
+android-build/keystore.properties (gitignored); the committed
+.example is the template. The keystore file itself and the app's
+copy of StormBookAPK.html are gitignored — the latter is generated
+from the root file before packaging, same convention as
+electron-build/*.html.
+
+## [1.1.3] — 2026-07-15
+
+### Update Claude Code docs and gitignore for current repo layout
+
+CLAUDE.md documented a deleted events-board feature and described an
+outdated innerHTML rule; rewritten to match the current router +
+Exe/APK build layout, the escapeHtml() convention, and the
+build-dir-copies-are-generated workflow. .gitignore was missing the
+Android keystore, keystore.properties, .aab files, and Gradle build
+output. Adds a shared .claude/settings.json (was entirely gitignored
+before).
+
+## [1.1.2] — 2026-07-13
+
+### Turn site into a device router: PC->StormBookExe, phone/tablet->StormBookAPK
+
+- index.html теперь роутер: определяет устройство ДО отрисовки и делает
+  location.replace на нужную версию приложения (ПК/ноут -> StormBookExe.html,
+  телефон/планшет/iPad -> StormBookAPK.html)
+- удалён download-detect.js (был для страницы с кнопками скачивания)
+- удалён privacy-policy.html (политика ведётся на сайте GreySky)
+
+## [1.1.1] — 2026-07-13
+
+### StormBook: download site with device detection, desktop & mobile apps, Firebase rules
+
+- index.html + download-detect.js: сайт скачивания, автоопределение устройства
+  (Android→APK, Windows→EXE, прочее→веб-версия)
+- StormBookExe.html / StormBookAPK.html: десктоп- и мобильная сборки приложения
+- privacy-policy.html: политика конфиденциальности
+- firebase-rules(.strict).json: серверные правила Firebase
+- electron-build: конфиг сборки Windows-установщика
+- MOBILE_TODO.md, RELEASE_CHECKLIST.md: заметки по мобилке и релизу
+
+Бинарники (exe/apk) не хранятся в git — раздаются через Google Drive.

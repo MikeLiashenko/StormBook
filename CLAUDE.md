@@ -47,6 +47,15 @@ git config core.hooksPath .githooks
 
 Without that config the hook never runs and versions silently stop bumping — `node version.mjs --check` catches it (non-zero exit if `version.json`, the commit count, and the consumers disagree). If `node` is missing the hook warns and lets the commit through rather than blocking work.
 
+`CHANGELOG.md` gets an entry per version (= per commit), written by `.githooks/post-commit` from the commit message. `node changelog.mjs --seed` rebuilds the whole file from `git log`; `--check` fails if the current version has no entry.
+
+**The hook order is `pre-commit` (version) → `post-commit` (changelog), and it cannot be simplified** — both obvious alternatives were tried and provably do not work:
+
+- `pre-commit` **cannot read the commit message**: `COMMIT_EDITMSG` still holds the *previous* commit's message at that point.
+- `commit-msg` can read it, but its `git add` **does not reach the commit** — git has already snapshotted the index, so the entry silently lands in the *next* commit.
+
+So `post-commit` writes the entry and `git commit --amend --no-verify` folds it into the commit just made. `--no-verify` is essential: it stops `pre-commit` re-running and bumping the version a second time. The hook guards against recursion via `STORMBOOK_CHANGELOG_AMEND`, and skips entirely during rebase/merge/cherry-pick, where amending would corrupt the in-progress operation. Amending does not change the commit count, so the version stays consistent.
+
 Consumers, and why each reads it the way it does:
 
 - **Android** — `app/build.gradle` parses `version.json` with Gradle's own `JsonSlurper`, so an Android build needs neither Node nor git on PATH. `versionName` = version, `versionCode` = `patch`.

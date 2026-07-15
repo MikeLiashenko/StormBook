@@ -1,0 +1,36 @@
+#!/bin/sh
+# Дописывает запись в CHANGELOG.md и вкладывает её в ТОЛЬКО ЧТО созданный коммит
+# через --amend.
+#
+# Почему именно так, а не проще:
+#   • pre-commit не видит сообщение коммита — в COMMIT_EDITMSG на тот момент лежит
+#     сообщение ПРЕДЫДУЩЕГО коммита (проверено);
+#   • commit-msg сообщение видит, но его `git add` в коммит уже не попадает: git
+#     читает индекс в память раньше, и запись уезжает в СЛЕДУЮЩИЙ коммит (проверено).
+# Остаётся post-commit + amend: здесь сообщение уже на месте, а amend кладёт
+# CHANGELOG.md в тот же коммит. Число коммитов при этом не меняется, поэтому версия
+# (PATCH = номер коммита) остаётся консистентной.
+
+# 1. Защита от рекурсии: наш собственный amend снова вызовет post-commit.
+[ -n "$STORMBOOK_CHANGELOG_AMEND" ] && exit 0
+
+# 2. Не вмешиваемся в rebase/merge/cherry-pick: там amend сломает чужую операцию.
+git_dir=$(git rev-parse --git-dir)
+for marker in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG; do
+    [ -e "$git_dir/$marker" ] && exit 0
+done
+
+command -v node >/dev/null 2>&1 || {
+    echo "post-commit: node не найден — CHANGELOG не обновлён." >&2
+    exit 0
+}
+
+repo_root=$(git rev-parse --show-toplevel)
+node "$repo_root/changelog.mjs" --add "$git_dir/COMMIT_EDITMSG" || exit 0
+
+# Нечего добавлять — не трогаем коммит.
+git -C "$repo_root" diff --quiet -- CHANGELOG.md && exit 0
+
+git -C "$repo_root" add CHANGELOG.md
+# --no-verify: не гоняем pre-commit повторно, иначе версия поднимется второй раз.
+STORMBOOK_CHANGELOG_AMEND=1 git -C "$repo_root" commit --amend --no-edit --no-verify --quiet
