@@ -10,7 +10,13 @@
       различия десктоп/мобилка определяются в рантайме.
 - [ ] Один раз открыть `index.html` в браузере, проверить консоль — ошибок нет.
 - [ ] `node sync-assets.mjs --check` — копии в сборках совпадают с корневыми файлами.
-- [ ] Определиться с версией приложения: `versionCode` (целое, растёт с каждой сборкой) и `versionName` (например `1.1.0`).
+- [ ] `node version.mjs --check` — версия консистентна (version.json = число коммитов
+      = electron package.json = meta в index.html).
+- [ ] Версия поднимается САМА на каждом коммите (hook `.githooks/pre-commit`,
+      PATCH = номер коммита). Руками `versionCode`/`versionName` больше не трогаем —
+      Android читает их из `version.json`.
+      Если версия не растёт — на машине не включён hook: `git config core.hooksPath .githooks`.
+- [ ] Поднять MAJOR/MINOR в `version.json`, если релиз того требует (PATCH — автоматический).
 
 ---
 

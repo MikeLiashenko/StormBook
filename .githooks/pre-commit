@@ -1,0 +1,24 @@
+#!/bin/sh
+# Поднимает версию на каждом коммите: PATCH = номер создаваемого коммита.
+# Включается один раз на машину:  git config core.hooksPath .githooks
+#
+# Если node недоступен — коммит НЕ блокируем, только предупреждаем: версия
+# важна, но не настолько, чтобы мешать работать. Рассинхрон поймает
+# `node version.mjs --check` (см. RELEASE_CHECKLIST.md).
+
+if ! command -v node >/dev/null 2>&1; then
+    echo "pre-commit: node не найден — версия не поднята." >&2
+    echo "            Проверьте потом: node version.mjs --check" >&2
+    exit 0
+fi
+
+repo_root=$(git rev-parse --show-toplevel)
+node "$repo_root/version.mjs" --bump || {
+    echo "pre-commit: не удалось поднять версию." >&2
+    exit 1
+}
+
+# Файлы, которые правит --bump, кладём в этот же коммит.
+git add "$repo_root/version.json" \
+        "$repo_root/electron-build/package.json" \
+        "$repo_root/index.html"

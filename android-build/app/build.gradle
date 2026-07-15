@@ -2,6 +2,15 @@ plugins {
     id 'com.android.application'
 }
 
+import groovy.json.JsonSlurper
+
+// Версия берётся из version.json в корне репозитория — единственного источника.
+// Читаем штатным Gradle-парсером JSON: ни node, ни git для сборки APK не нужны.
+// versionCode = patch = номер коммита, поэтому он монотонно растёт (требование Play).
+def versionJson = new JsonSlurper().parse(rootProject.file('../version.json'))
+def appVersionName = versionJson.version
+def appVersionCode = versionJson.patch as int
+
 // Пароли подписи хранятся в keystore.properties (в .gitignore, рядом с settings.gradle),
 // а не в этом файле — он публикуется на GitHub. Шаблон см. keystore.properties.example.
 def keystorePropsFile = rootProject.file('keystore.properties')
@@ -29,12 +38,15 @@ android {
     compileSdk 35
     buildToolsVersion '35.0.0'
 
+    // Имена артефактов: StormBook-<версия>-release.apk / .aab
+    setProperty('archivesBaseName', "StormBook-${appVersionName}")
+
     defaultConfig {
         applicationId 'com.weathergang.stormbook'
         minSdk 24
         targetSdk 34
-        versionCode 2
-        versionName '1.1.0'
+        versionCode appVersionCode
+        versionName appVersionName
     }
 
     signingConfigs {

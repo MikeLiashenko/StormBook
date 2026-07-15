@@ -35,6 +35,29 @@ The root files are the only source. The build dirs get **generated copies** — 
 
 `node sync-assets.mjs --check` verifies the copies match the root files without writing (non-zero exit if stale). **Never edit a file inside a build dir** — it is overwritten on the next build.
 
+## Versioning
+
+`version.json` at the repo root is the **single source of truth**: `MAJOR.MINOR.PATCH`, where **`PATCH` is the commit number** (`git rev-list --count HEAD`). So the version rises on every commit and cannot be forgotten. `MAJOR`/`MINOR` are edited by hand in `version.json`.
+
+The `.githooks/pre-commit` hook runs `node version.mjs --bump`, which writes the new version into `version.json`, `electron-build/package.json`, and the `<meta name="app-version">` tag in `index.html`, then stages all three. Enable it **once per machine**:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Without that config the hook never runs and versions silently stop bumping — `node version.mjs --check` catches it (non-zero exit if `version.json`, the commit count, and the consumers disagree). If `node` is missing the hook warns and lets the commit through rather than blocking work.
+
+Consumers, and why each reads it the way it does:
+
+- **Android** — `app/build.gradle` parses `version.json` with Gradle's own `JsonSlurper`, so an Android build needs neither Node nor git on PATH. `versionName` = version, `versionCode` = `patch`.
+- **Electron** — reads `package.json`, which the hook keeps in sync.
+
+Two things to know:
+
+- **`versionCode` must only ever increase** (Play Store requirement). It equals the commit count, so **rewriting history in a way that lowers the commit count would break Play updates**.
+- The hook `git add`s `index.html` wholesale. If you keep unstaged edits in `index.html` and commit something else, they will be swept into that commit.
+- `git commit --amend` does not change the commit count, so the amended version ends up one ahead; `--check` will flag it.
+
 ## Running / developing
 
 Serve the folder statically and open `index.html` (`python -m http.server`, or the `static` config in `.claude/launch.json`).
@@ -88,6 +111,10 @@ item.innerHTML = `<div class="hunter-list-name">${escapeHtml(username.toUpperCas
 Static, developer-authored strings do not need it. The risk is DB-sourced values.
 
 ## Distribution and signing
+
+Artifact names carry the version automatically: `StormBook-Setup-<version>.exe` (nsis), `StormBook-<version>-portable.exe`, and `StormBook-<version>-release.apk` / `.aab` (Gradle `archivesBaseName`).
+
+**Windows file attributes need a working `rcedit`.** electron-builder stamps FileVersion/ProductVersion from `package.json` version, but the `rcedit` it uses ships inside its `winCodeSign` cache, which fails to extract without symlink permission ("Cannot create symbolic link: A required privilege is not held"). When that happens the build aborts and any `StormBook.exe` left behind still reports Electron's own defaults (`FileVersion 31.7.7`, `ProductName Electron`). Fix by enabling **Windows Developer Mode** (or building from an elevated shell), then re-running the build.
 
 Built binaries (`*.exe`, `*.apk`, `*.aab`) are distributed via **Google Drive, not GitHub** — GitHub rejects files over 100 MB and `StormBook.exe` is ~180 MB. They are gitignored; do not commit them, and do not hand-edit them (they are packaged output, not source).
 
