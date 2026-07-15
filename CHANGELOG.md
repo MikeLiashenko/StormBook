@@ -4,6 +4,33 @@
 (PATCH = номер коммита), запись сюда добавляет hook `.githooks/post-commit`.
 Правки руками не потеряются — новые записи дописываются сверху.
 
+## [1.1.15] — 2026-07-15
+
+### Add README.md and ARCHITECTURE.md
+
+The repo had no entry point: CLAUDE.md was the only overview, and it is
+written for an agent rather than a person.
+
+- README.md — what the app is, quick start, repo map, build/release
+  commands, doc index. Deliberately does NOT print the version number:
+  it bumps every commit, so a hardcoded one would be wrong immediately;
+  it points at version.json instead.
+- ARCHITECTURE.md — how the pieces fit and WHY, aimed at the decisions
+  that look wrong until you know the constraint: the one-file/runtime-
+  detection design, the fetch wrapper that authorises every DB request,
+  the verified security model, the generated build copies, the
+  pre-commit/post-commit hook chain (and the two simpler designs that
+  provably don't work), applicationId vs namespace, and the real
+  constraints (ASCII path, rcedit/Developer Mode, monotonic versionCode).
+
+Also corrects CLAUDE.md, which advertised "voice/video calls". The app
+has none — no WebRTC anywhere. Jitsi lived only in the retired
+SQI_System.html. That claim was inherited from the original CLAUDE.md
+and I propagated it in my own rewrite without checking; verified now by
+grepping index.html (0 hits for RTCPeerConnection/getUserMedia/jitsi).
+Noted that MainActivity still requests CAMERA/RECORD_AUDIO for those
+dead calls, which is worth reviewing before a Play submission.
+
 ## [1.1.14] — 2026-07-15
 
 ### Set Android applicationId to com.xcollider.stormbook.app

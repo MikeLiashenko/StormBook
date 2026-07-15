@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A distribution repo for **StormBook** — a self-contained web app (chat, rooms, voice/video calls, and an in-app currency) for "Погодная Банда" (the Weather Gang). The UI and code comments are in **Russian**; keep that language when editing user-facing strings.
+A distribution repo for **StormBook** — a self-contained web app (accounts, direct chats, rooms as groups/channels, an in-app currency with a market and shop cases, tournaments, diaries, and moderation) for "Погодная Банда" (the Weather Gang). The UI and code comments are in **Russian**; keep that language when editing user-facing strings.
+
+**There is no voice/video calling.** It existed only in the retired `SQI_System.html` (via Jitsi); no WebRTC code remains in `index.html`. Earlier versions of this file claimed otherwise — don't reintroduce the claim. (`MainActivity` still requests `CAMERA`/`RECORD_AUDIO` for those dead calls; worth reviewing before a Play submission.)
+
+See [README.md](README.md) for the overview and [ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit and why.
 
 There is no bundler, package manager, lint, or test setup for the web app — plain static HTML with inline `<style>` and `<script>`.
 
