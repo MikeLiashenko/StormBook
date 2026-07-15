@@ -71,6 +71,8 @@ Static, developer-authored strings do not need it. The risk is DB-sourced values
 
 Built binaries (`*.exe`, `*.apk`, `*.aab`) are distributed via **Google Drive, not GitHub** — GitHub rejects files over 100 MB and `StormBook.exe` is ~180 MB. They are gitignored; do not commit them, and do not hand-edit them (they are packaged output, not source).
 
+**The repo lives inside OneDrive**, so the Electron build deliberately writes its ~180 MB of output *outside* the repo — `directories.output` is `${env.LOCALAPPDATA}/StormBookBuild/dist`. Do not "simplify" this to a plain `dist/`: that would put hundreds of MB inside OneDrive and have it sync on every build. `${env.LOCALAPPDATA}` is what keeps it machine-independent (it was previously hardcoded to one developer's user profile).
+
 **The Android signing keystore (`android-build/stormbook-release.keystore`) must never be committed.** It is gitignored. If it leaks the signing key is compromised; if it is lost, Play Store updates can no longer be signed with the same key — keep a backup outside this repo.
 
 Signing passwords live in `android-build/keystore.properties` (gitignored; `keystore.properties.example` is the committed template). `app/build.gradle` reads them from there — do not inline passwords back into `build.gradle`, which is public.

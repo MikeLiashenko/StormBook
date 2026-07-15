@@ -48,7 +48,7 @@
       "runAfterFinish": true
     },
     "directories": {
-      "output": "C:\\Users\\mikel\\AppData\\Local\\StormBookBuild\\dist"
+      "output": "${env.LOCALAPPDATA}/StormBookBuild/dist"
     }
   },
   "devDependencies": {
