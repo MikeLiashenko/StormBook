@@ -1,5 +1,5 @@
 // mainwindow.h — нативное окно StormBook. Экран входа + основной экран с вкладками.
-// Логика в точности повторяет StormBookExe.html (пути Firebase, форматы записей).
+// Логика в точности повторяет index.html (пути Firebase, форматы записей).
 #pragma once
 
 #include <QMainWindow>

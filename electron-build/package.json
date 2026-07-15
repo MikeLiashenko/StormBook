@@ -4,7 +4,10 @@
   "description": "StormBook - Weather Gang chat app",
   "main": "main.js",
   "scripts": {
+    "sync": "node ../sync-assets.mjs",
+    "prestart": "npm run sync",
     "start": "electron .",
+    "prebuild": "npm run sync",
     "build": "electron-builder --win"
   },
   "build": {
@@ -13,7 +16,7 @@
     "asar": true,
     "files": [
       "main.js",
-      "StormBookExe.html",
+      "index.html",
       "logo2.png",
       "XColliderVideoIcon.mp4"
     ],

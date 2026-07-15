@@ -20,7 +20,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 
 /**
- * Обёртка StormBook: полноэкранный WebView, загружающий StormBookAPK.html из assets.
+ * Обёртка StormBook: полноэкранный WebView, загружающий index.html из assets.
  * Включены localStorage, автозапуск медиа (для видео-заставки XCollider),
  * камера/микрофон (звонки Jitsi) и выбор файла (загрузка фото в чат).
  */
@@ -112,7 +112,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        webView.loadUrl("file:///android_asset/StormBookAPK.html");
+        webView.loadUrl("file:///android_asset/index.html");
     }
 
     @Override

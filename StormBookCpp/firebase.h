@@ -1,5 +1,5 @@
 // firebase.h — обёртка над Firebase (Auth REST + Realtime Database REST).
-// Повторяет схему из StormBookExe.html: тот же apiKey и databaseURL.
+// Повторяет схему из index.html: тот же apiKey и databaseURL.
 // Никакого Firebase SDK — только HTTP через QNetworkAccessManager, как в вебе через fetch.
 #pragma once
 
