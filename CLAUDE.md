@@ -45,7 +45,7 @@ All state lives in Firebase, so **a locally-served copy talks to the same live p
 
 ## Architecture: shared Firebase backend
 
-The app talks to **one** Firebase Realtime Database directly over the REST API via `fetch` — no Firebase SDK, no build-time config:
+The app talks to **one** Firebase Realtime Database directly over the REST API via `fetch` — no build-time config. The Firebase SDK is loaded from the CDN, but **only for Auth** (`firebase-app-compat` + `firebase-auth-compat`); all data access is hand-rolled REST:
 
 ```
 https://sqisystem-default-rtdb.europe-west1.firebasedatabase.app/
@@ -53,7 +53,27 @@ https://sqisystem-default-rtdb.europe-west1.firebasedatabase.app/
 
 `FIREBASE_URL` is used for `/users`, `/chats`, `/rooms`, `/calls`, etc. The pattern throughout is `fetch(\`${FIREBASE_URL}/path.json\`, { method })` with `GET`/`POST`/`PUT`/`PATCH`/`DELETE` — Firebase's `POST` generates push-ids, and records are sorted client-side by a `timestamp` field.
 
-**Security model:** historically the database had no auth rules, meaning anyone could read/write/delete any path via the REST URL. `firebase-rules.json` exists to address this, but **whether it is actually deployed can only be confirmed in the Firebase console** — nothing in this repo enforces or verifies it. Verify there before relying on server-side enforcement, and treat any client-side check as UI-hiding only, never a security boundary.
+**Security model — rules ARE deployed (verified 2026-07-15).** The database is *not* open. The live rules match **`firebase-rules-strict.json`**, confirmed by unauthenticated probing:
+
+| Path | Unauthenticated read | Rule |
+|---|---|---|
+| `/usernames`, `/event` | 200 — public | `.read: true` |
+| `/users`, `/chats`, `/bans`, `/uidToName`, `/market`, … | 401 | `.read: "auth != null"` |
+| `/admins` | 401 | `.read: false` |
+
+`/usernames` is public **by design** — the login screen needs a pre-auth "is this callsign taken?" check. It leaks the list of callsigns, nothing more.
+
+Re-verify any time without reading user data (a nonexistent path returns 401 when rules are live, `null` when open):
+
+```bash
+curl -s "https://sqisystem-default-rtdb.europe-west1.firebasedatabase.app/__probe__.json"
+```
+
+Writes are authorized because **`window.fetch` is wrapped** (near `FIREBASE_URL`) to append `auth=<idToken>` from Firebase Auth to every database request. Two consequences: the Firebase Auth SDK (`firebase-app-compat` / `firebase-auth-compat`) must stay loaded, and **that wrapper must not be bypassed** — a raw `_rawFetch` to the DB sends no token and will be rejected.
+
+Client-side checks remain UI-hiding only; the server rules are the boundary.
+
+**Known residual risk:** accounts predating the Firebase Auth migration may still hold a plaintext `password` field under `/users/$name`. `tryLegacyMigrate()` deletes it on next login, and the rules now block *writing* one (`"password": { ".validate": false }`), but existing values persist until that user logs in — and `/users` is readable by *any authenticated user*. Worth auditing and purging.
 
 ## Rendering convention: escape before `innerHTML`
 
