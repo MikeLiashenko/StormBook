@@ -10,6 +10,8 @@ build/
 #   electron-build/  ← node sync-assets.mjs
 #   assets/          ← gradle-задача syncWebAssets
 electron-build/*.html
+electron-build/*.png
+electron-build/*.mp4
 android-build/app/src/main/assets/
 
 # ─── Локальные настройки машины ───────────────────────────────────────────
