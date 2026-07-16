@@ -4,6 +4,29 @@
 (PATCH = номер коммита), запись сюда добавляет hook `.githooks/post-commit`.
 Правки руками не потеряются — новые записи дописываются сверху.
 
+## [1.1.20] — 2026-07-16
+
+### Target Android API 35 and handle enforced edge-to-edge
+
+Google Play requires targetSdk 35. compileSdk and buildTools were
+already at 35, so only targetSdk moved.
+
+Targeting 35 opts the app into Android 15's enforced edge-to-edge:
+the window spans the whole screen, and MainActivity did a bare
+setContentView(webView) with no inset handling, so the WebView would
+draw under the status and navigation bars. Add applyWindowInsets(),
+padding the WebView by systemBars + displayCutout and by the IME
+inset. The padding shows windowBackground (black), so the app looks
+as it did before the bump. Below API 35 the insets arrive as zero,
+so there is no double padding.
+
+The displayCutout inset is required, not defensive: under targetSdk 35
+layoutInDisplayCutoutMode is forced to ALWAYS regardless of the
+manifest value.
+
+Also add .claude/commands/stormbook-review.md, a review checklist for
+this repo's silent-failure invariants.
+
 ## [1.1.19] — 2026-07-15
 
 ### Stop tracking generated electron-build video/logo copies

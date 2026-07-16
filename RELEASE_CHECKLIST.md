@@ -38,12 +38,21 @@
 ## Фаза 2. Сборка и подпись APK/AAB
 > ⚠️ Google Play принимает **Android App Bundle (.aab)**, а не .apk. Обёртка должна уметь его собирать.
 
-- [ ] Указать обёртке актуальный **`targetSdkVersion` = 34** (Android 14) или выше. Где именно — зависит от инструмента:
+- [x] Указать обёртке актуальный **`targetSdkVersion` = 35** (Android 15) или выше.
+      34 больше не проходит: Play отклоняет загрузку («must target at least API level 35»).
+      Минимум растёт примерно раз в год — перед релизом сверяться с требованиями Play.
+      В этом репозитории уже стоит 35 (`android-build/app/build.gradle`); пункты ниже —
+      для сторонних обёрток, если когда-нибудь понадобятся:
   - **Median / GoNative** — в настройках проекта на сайте сервиса (build settings).
-  - **Capacitor** — `android/variables.gradle` → `targetSdkVersion = 34`.
-  - **Cordova** — `config.xml` → `<preference name="android-targetSdkVersion" value="34" />`.
+  - **Capacitor** — `android/variables.gradle` → `targetSdkVersion = 35`.
+  - **Cordova** — `config.xml` → `<preference name="android-targetSdkVersion" value="35" />`.
   - **Bubblewrap (TWA)** — `twa-manifest.json` → пересобрать `bubblewrap build`.
-  - **Android Studio** — `app/build.gradle` → `targetSdk 34`.
+  - **Android Studio** — `app/build.gradle` → `targetSdk 35`.
+- [ ] ⚠️ Собирать `.aab` **именно задачей `bundleRelease`**, а не `assembleRelease`.
+      `copyToDist` копирует в `dist/` и `.apk`, и `.aab` независимо от того, какая задача
+      его запустила, поэтому `assembleRelease` обновит `.aab` **дату, но не содержимое** —
+      в `dist/` останется старый бандл под тем же именем и той же версией. Признаков
+      подмены нет: Play отклонит его с той же ошибкой про targetSdk.
 - [ ] Пересобрать так, чтобы внутрь попал **новый `index.html`** (не старый `StormBook.apk` из репо).
       Gradle-задача `syncWebAssets` копирует его в assets автоматически на каждой сборке.
       Собирается прямо из репозитория: кириллица в пути разрешена флагом
@@ -107,7 +116,7 @@
 
 ## Порядок критичных 🔴 (если коротко)
 1. Опубликовать правила Firebase + проверить `/admins`.
-2. Выставить targetSdkVersion 34+ и собрать подписанный `.aab` с новым HTML.
+2. Выставить targetSdkVersion 35+ и собрать подписанный `.aab` (`bundleRelease`) с новым HTML.
 3. Сохранить keystore (не терять!).
 4. Политика конфиденциальности + страница удаления аккаунта (публичные URL).
 5. В Play Console: Privacy policy + Data safety + Content rating.

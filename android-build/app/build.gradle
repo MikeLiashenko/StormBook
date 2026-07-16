@@ -64,7 +64,10 @@ android {
         // отклоняется: «Пакет … должен называться "com.xcollider.stormbook.app"».
         applicationId 'com.xcollider.stormbook.app'
         minSdk 24
-        targetSdk 34
+        // targetSdk 35 обязателен для Google Play. Побочный эффект: Android 15
+        // принудительно включает edge-to-edge — WebView рисуется под системными
+        // панелями. Отступы под них задаёт MainActivity (см. applyWindowInsets).
+        targetSdk 35
         versionCode appVersionCode
         versionName appVersionName
     }

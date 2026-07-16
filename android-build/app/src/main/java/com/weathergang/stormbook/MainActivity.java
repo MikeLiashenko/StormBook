@@ -18,6 +18,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 /**
  * Обёртка StormBook: полноэкранный WebView, загружающий index.html из assets.
@@ -70,6 +73,7 @@ public class MainActivity extends AppCompatActivity {
 
         webView = new WebView(this);
         setContentView(webView);
+        applyWindowInsets(webView);
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -113,6 +117,37 @@ public class MainActivity extends AppCompatActivity {
         });
 
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    /**
+     * Отступы под системные панели.
+     *
+     * С targetSdk 35 Android 15 принудительно включает edge-to-edge: окно занимает
+     * весь экран, и без отступов шапка приложения уезжает под статус-бар, а нижние
+     * элементы — под навигационную панель. Поэтому отступы задаём сами; в них видно
+     * windowBackground (чёрный), то есть внешне всё как до перехода на 35.
+     *
+     * Отступ под клавиатуру задаём здесь же, не полагаясь на
+     * windowSoftInputMode="adjustResize" в манифесте. Insets приходят
+     * относительно окна, поэтому max() верен в обоих случаях: если окно сжимается
+     * само, ime.bottom = 0 и остаётся отступ под панель навигации; если не
+     * сжимается — ime.bottom равен высоте клавиатуры. Складывать их нельзя:
+     * клавиатура рисуется поверх панели навигации.
+     *
+     * По той же причине нет двойного отступа до API 35: там окно не заходит под
+     * панели, и insets приходят нулевые.
+     *
+     * displayCutout обязателен: с targetSdk 35 layoutInDisplayCutoutMode
+     * принудительно трактуется как ALWAYS, что бы ни стояло в манифесте.
+     */
+    private void applyWindowInsets(WebView view) {
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            return WindowInsetsCompat.CONSUMED;
+        });
     }
 
     @Override
