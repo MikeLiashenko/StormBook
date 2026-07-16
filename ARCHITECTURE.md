@@ -203,12 +203,8 @@ Studio's expectations are untouched.
 This is deliberately **workspace-relative**. Electron's output used to point at
 `${env.LOCALAPPDATA}/StormBookBuild/dist` to keep ~180 MB out of OneDrive sync, but that
 made the output location depend on the machine and scattered artifacts outside the project.
-The repo is being moved out of OneDrive, which removes the reason for the workaround.
-
-> **Interim cost:** while the repo is still inside OneDrive, a full build pushes ~280 MB
-> through it (`StormBook.exe` alone is ~173 MB) plus ~70 MB of Gradle `build/`. Git ignores
-> all of it; OneDrive does not. This is accepted on the way to moving the repo out — don't
-> "fix" it by pointing output back outside the workspace.
+The repo now lives outside OneDrive, so that reason is gone for good — don't reintroduce an
+absolute or env-based output path.
 
 ---
 
@@ -313,39 +309,12 @@ Real, currently-true limitations. None are hypothetical.
 
 | Constraint | Detail |
 |---|---|
-| **The Cyrillic path check is overridden** | The repo lives under `…/Документы/…`; AGP refuses non-ASCII project paths by default, so `android.overridePathCheck=true` is set. See below — it's safe here, but conditionally. |
-| **All build output lands in OneDrive** | Every artifact is workspace-relative by design, and the repo currently sits in OneDrive: a full build syncs ~280 MB of `dist/` plus ~70 MB of Gradle `build/`. Git ignores them; **OneDrive does not read `.gitignore`**. Accepted deliberately — the fix is moving the repo out of OneDrive, not moving output out of the workspace. |
 | **Windows file attributes need Developer Mode** | electron-builder stamps FileVersion/ProductVersion from `package.json`, but its `rcedit` ships inside a `winCodeSign` cache that won't extract without symlink permission. When it fails, the build aborts and any `StormBook.exe` left behind still reports Electron's defaults (`FileVersion 31.7.7`, `ProductName Electron`). Enable **Windows Developer Mode** or build elevated. |
 | **`versionCode` must only increase** | It equals the commit count. Rewriting history downward would lower it and break Play updates. |
 | **The hook stages `index.html` wholesale** | Unstaged edits there get swept into whatever you commit. |
 | **`git commit --amend`** | Doesn't change the commit count, so the version ends up one ahead; `--check` flags it. |
 | **No staging environment** | A locally-served copy talks to live production data. |
 | **Camera/mic permissions are vestigial** | `MainActivity` requests `CAMERA` and `RECORD_AUDIO` for calls that no longer exist. Worth reviewing before a Play submission. |
-
-### Why overriding the path check is safe *here*
-
-AGP blocks non-ASCII project paths and warns the build "will most likely fail on Windows".
-That warning is **generic**: the check exists for **native toolchains** — NDK, CMake, ninja
-— which genuinely mishandle such paths. This module has none of that. It's pure Java plus a
-WebView, `minifyEnabled` is `false`, and `StormBookCpp/` is not wired into the Android
-build.
-
-It was verified rather than assumed: `assembleRelease` + `bundleRelease` run from the
-Cyrillic path produce artifacts **identical** to an ASCII-path build — same package
-(`com.xcollider.stormbook.app`), same `versionCode`/`versionName`, same asset sizes
-(`index.html` 468 KB, `.mp4` 3789 KB, `logo2.png` 931 KB), same signing certificate
-(`426c974b…`), same APK/AAB sizes.
-
-**Re-verify the moment any of this changes:**
-
-- native code appears (NDK/CMake — plausible if `StormBookCpp` is ever wired in),
-- `minifyEnabled` is turned on (R8),
-- AGP is upgraded.
-
-The escape hatch is unchanged: copy the repo to a path without Cyrillic and build there.
-Note the flag also **suppresses a genuine diagnostic** — if a toolchain does choke on the
-path on some machine, the failure will be obscure rather than a clear "non-ASCII path"
-message.
 
 ---
 

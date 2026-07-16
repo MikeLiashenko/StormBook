@@ -89,8 +89,6 @@ cd android-build
 
 Requires `android-build/local.properties` (`sdk.dir=…`) and, for signing, `keystore.properties` — copy [`keystore.properties.example`](android-build/keystore.properties.example) and fill it in. Neither is committed.
 
-The repo path contains Cyrillic (`…/Документы/…`), which AGP rejects by default. `android.overridePathCheck=true` in [`gradle.properties`](android-build/gradle.properties) lifts that — safe here because there's no NDK/native code, and verified to produce artifacts identical to an ASCII-path build. Re-check it if you ever add native code or enable `minifyEnabled`. See [ARCHITECTURE.md](ARCHITECTURE.md#9-known-constraints).
-
 ### Where the artifacts go
 
 Everything builds into **`dist/`** in the repo root — one folder with everything you upload to Drive:
@@ -104,8 +102,6 @@ dist/
 ```
 
 Build output is **workspace-relative on purpose** — don't point it back outside the project.
-
-> ⚠️ While the repo still lives in OneDrive, a full build syncs ~280 MB of `dist/` (`StormBook.exe` alone is ~173 MB) plus ~70 MB of Gradle `build/`. Git ignores them; **OneDrive doesn't read `.gitignore`**. Moving the repo out of OneDrive is the fix.
 
 ## Versioning
 

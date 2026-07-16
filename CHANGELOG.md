@@ -4,6 +4,43 @@
 (PATCH = номер коммита), запись сюда добавляет hook `.githooks/post-commit`.
 Правки руками не потеряются — новые записи дописываются сверху.
 
+## [1.1.21] — 2026-07-16
+
+### Retire the Cyrillic-path and OneDrive build workarounds
+
+The repo has moved out of OneDrive to an ASCII path
+(D:\work\Mike\StormBook). Two workarounds existed solely because of the
+old location and are now dead weight that misleads anyone reading the
+docs:
+
+- android.overridePathCheck=true in android-build/gradle.properties.
+  AGP rejects non-ASCII project paths; the repo previously sat under
+  …/Документы/…, so the check had to be lifted. The path is now ASCII,
+  so the check never fires and the flag suppresses nothing. Removing it
+  also restores AGP's clear "non-ASCII path" diagnostic, which the flag
+  had been hiding.
+- The warnings about a full build pushing ~280 MB of dist/ plus ~70 MB
+  of Gradle build/ through OneDrive sync. Nothing syncs anymore.
+
+Docs updated in step: ARCHITECTURE.md loses the "why overriding the path
+check is safe here" section and two Known-constraints rows, CLAUDE.md
+and README.md lose the build caveats, RELEASE_CHECKLIST.md drops the
+Cyrillic note from the rebuild step.
+
+CLAUDE.md keeps one deliberate mention of the flag, phrased as history
+with an instruction not to reintroduce it. Old commits and CHANGELOG.md
+still describe the Cyrillic path as current, and without that note the
+flag is likely to be "restored" by someone who finds it there.
+CHANGELOG.md itself is left untouched: it records what was true at each
+commit and is owned by the post-commit hook.
+
+Verified by grep that no tracked file outside CHANGELOG.md still asserts
+the Cyrillic-path or OneDrive constraints, and that README no longer
+links the removed ARCHITECTURE section. Not verified by an actual Gradle
+build — that the flag's removal is safe rests on the project path and
+Gradle user home both being ASCII, which is reasoning about the path
+rather than an observed assembleRelease.
+
 ## [1.1.20] — 2026-07-16
 
 ### Target Android API 35 and handle enforced edge-to-edge

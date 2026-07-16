@@ -77,9 +77,7 @@ Serve the folder statically and open `index.html` (`python -m http.server`, or t
 
 All state lives in Firebase, so **a locally-served copy talks to the same live production database** — there is no staging environment. Be deliberate about writes while testing.
 
-**Android builds run in place, via an override.** The repo path contains Cyrillic (`…/Документы/…`), which AGP rejects by default, so `android.overridePathCheck=true` is set in `android-build/gradle.properties`. AGP's "will most likely fail on Windows" warning is generic — the check guards **native toolchains** (NDK/CMake), and this module is pure Java + WebView with `minifyEnabled false`. Verified: builds from the Cyrillic path produce artifacts identical to an ASCII-path build.
-
-**Re-verify if native code (NDK/CMake) is added, `minifyEnabled` is enabled, or AGP is upgraded** — then the check's original reason returns and failures may be obscure, because the flag also suppresses the clear diagnostic. Fallback: build from a path without Cyrillic. Note Gradle's ~70 MB of `build/` output lands inside OneDrive (git ignores it; OneDrive doesn't) — accepted deliberately.
+**Android builds run in place** — `cd android-build && .\gradlew.bat assembleRelease` (or `bundleRelease`). Nothing special is needed: the repo lives at an ASCII path outside OneDrive, so AGP's non-ASCII path check never fires and Gradle's `build/` output syncs nowhere. The repo previously sat under `…/Документы/…` inside OneDrive and carried `android.overridePathCheck=true` plus warnings about both; that is history, and **don't reintroduce either the flag or the caveats** if you see them in old docs or commits.
 
 ## Architecture: shared Firebase backend
 
@@ -135,9 +133,7 @@ Built binaries (`*.exe`, `*.apk`, `*.aab`) are distributed via **Google Drive, n
 
 **Everything buildable lands in `dist/` at the repo root** — Electron via `directories.output: "../dist"`, and the Android APK/AAB via the Gradle `copyToDist` task that `assembleRelease`/`bundleRelease` are `finalizedBy`. One folder holds everything that goes to Google Drive. `dist/` is gitignored.
 
-Keep build output **workspace-relative**. It previously pointed at `${env.LOCALAPPDATA}/StormBookBuild/dist` to dodge OneDrive sync, but that made the output location depend on the machine. The repo is being moved out of OneDrive, so paths inside the workspace are the target state — don't reintroduce an absolute or env-based output path.
-
-Interim cost, until the repo leaves OneDrive: a full build pushes ~280 MB through OneDrive (`StormBook.exe` alone is ~173 MB), plus ~70 MB of Gradle `build/`. Git ignores all of it; **OneDrive does not read `.gitignore`**.
+Keep build output **workspace-relative**. It previously pointed at `${env.LOCALAPPDATA}/StormBookBuild/dist` to dodge OneDrive sync, but that made the output location depend on the machine. The repo now lives outside OneDrive, so that reason is gone — don't reintroduce an absolute or env-based output path.
 
 **Android package identity — do not "tidy" these into matching:**
 
