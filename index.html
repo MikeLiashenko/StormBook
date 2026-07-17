@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     
     <title>StormBook</title>
-    <meta name="app-version" content="1.1.24">
+    <meta name="app-version" content="1.1.25">
     
     <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
 
@@ -2451,6 +2451,10 @@ const ADMIN_USERNAME = "thunder";
 const _rawFetch = window.fetch.bind(window);
 window.fetch = async function(url, opts) {
     if (typeof url === 'string' && url.indexOf(FIREBASE_URL) === 0) {
+        // База — realtime, кэшировать чтения нельзя: иначе после чужой записи
+        // (или своего переключения приватности) читается устаревшая копия. Форсируем
+        // сеть на каждый запрос к базе. cache задаём до opts, чтобы не затирать method/body.
+        opts = Object.assign({ cache: 'no-store' }, opts);
         try {
             let u = (typeof firebase !== 'undefined') && firebase.auth ? firebase.auth().currentUser : null;
             if (u) {

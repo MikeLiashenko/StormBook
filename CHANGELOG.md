@@ -5,6 +5,23 @@
 Правки руками не потеряются — новые записи дописываются сверху.
 
 
+## [1.1.25] — 2026-07-17
+
+### Stop serving stale database reads from cache
+
+Fetches to the realtime DB went through the default HTTP cache, so a reader
+could get an out-of-date copy: a freshly created account was missing from the
+leaderboard, a balance showed its old value, and the reported privacy leak
+where a hunter who turned off show-my-storms was still shown with storms,
+because the viewer read a cached users/<name>.json where privacy was still
+public. The storm-hiding logic was already correct; it was being fed stale
+data.
+
+The fetch wrapper now sets cache no-store on every database request, forcing a
+network round-trip. This is UI-level only: the DB rules still let any
+authenticated user read diaries directly, which is a separate server-rules
+matter.
+
 ## [1.1.24] — 2026-07-17
 
 ### Cover the intro video so the native play button no longer flashes
