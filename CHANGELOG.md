@@ -5,6 +5,24 @@
 Правки руками не потеряются — новые записи дописываются сверху.
 
 
+## [1.1.26] — 2026-07-17
+
+### Heal half-created accounts on login
+
+Registration writes three records in sequence — usernames, uidToName, then
+the users profile — but never checked that each PUT succeeded. When the third
+write dropped (a network blip during sign-up), the account was left with a
+reserved callsign and an Auth login but no /users profile: no balance, absent
+from the leaderboard, empty profile screens. The GOOGLETEST reviewer account
+hit exactly this, confirmed in the database (present in usernames and
+uidToName, missing from users).
+
+Login now self-heals: if the callsign is already bound to this uid but the
+/users record is missing, it recreates the record with the starter defaults
+(balance 250, empty profile). The security rule already permits this because
+usernames/<callsign> equals the uid. This recovers GOOGLETEST on its next
+login and protects any future account whose profile write fails.
+
 ## [1.1.25] — 2026-07-17
 
 ### Stop serving stale database reads from cache

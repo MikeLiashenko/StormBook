@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     
     <title>StormBook</title>
-    <meta name="app-version" content="1.1.25">
+    <meta name="app-version" content="1.1.26">
     
     <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
 
@@ -5153,6 +5153,14 @@ async function initApp() {
             try {
                 let res = await fetch(`${FIREBASE_URL}users/${callsign}.json`);
                 let u = await res.json();
+                // 🛠️ Полуаккаунт: Auth есть и имя закреплено за uid (см. выше), но профиля
+                // в /users нет — третья запись при регистрации сорвалась (сеть/прерывание),
+                // а код её не проверял. Без профиля нет баланса, нет в топе, часть экранов
+                // пустая. Досоздаём профиль при входе — правило это уже разрешает.
+                if (!u) {
+                    u = { email: user.email || "", balance: 250, profile: { avatar: "", desc: "Штормхантер" }, inventory: {}, equipped: { title: "", frame: "" }, privacy: "public", onboarded: false };
+                    try { await fetch(`${FIREBASE_URL}users/${callsign}.json`, { method: "PUT", body: JSON.stringify(u) }); } catch (e) {}
+                }
                 if (u) { myInventory = u.inventory || {}; myEquipped = u.equipped || { title: "", frame: "" }; }
                 isSiteAdmin = (callsign === ADMIN_USERNAME) || !!(u && u.isAdmin === true);
                 // Проверка бана: забаненный юзер не попадает в приложение, пока срок не истёк.
