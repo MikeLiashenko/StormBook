@@ -5,6 +5,17 @@
 Правки руками не потеряются — новые записи дописываются сверху.
 
 
+## [1.1.24] — 2026-07-17
+
+### Cover the intro video so the native play button no longer flashes
+
+introVideoWrap is laid out the moment the page renders, but v.play() runs a
+few lines later, and in that gap the WebView paints its own grey play-button
+poster over the paused <video> - the junk seen for a second before the intro
+starts. An opaque black cover now sits over the video from the first frame of
+layout and only fades out on the video's 'playing' event, so the poster has
+nowhere to show; the user sees black for a beat, then the video fades in.
+
 ## [1.1.23] — 2026-07-17
 
 ### Hide the system bars so tablets stop clipping the app
