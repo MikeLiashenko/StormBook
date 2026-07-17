@@ -1,4 +1,10 @@
-# StormBook
+<p align="center">
+  <img src="icon.png" alt="StormBook" width="140" height="140">
+</p>
+
+<h1 align="center">StormBook</h1>
+
+<p align="center">Storm diary, radio chat and market for storm hunters — one HTML file, everywhere.</p>
 
 A self-contained chat and community app for **«Погодная Банда»** (the Weather Gang), shipped as a website, a Windows desktop app, and an Android app — all from **one HTML file**.
 

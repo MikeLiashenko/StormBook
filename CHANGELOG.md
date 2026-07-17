@@ -5,6 +5,13 @@
 Правки руками не потеряются — новые записи дописываются сверху.
 
 
+## [1.1.27] — 2026-07-17
+
+### Show the StormBook icon and name at the top of the README
+
+Adds icon.png (the store icon) and a centered logo + title header so the
+GitHub repo page leads with the app's identity instead of a bare heading.
+
 ## [1.1.26] — 2026-07-17
 
 ### Heal half-created accounts on login
