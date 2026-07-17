@@ -5,6 +5,21 @@
 Правки руками не потеряются — новые записи дописываются сверху.
 
 
+## [1.1.23] — 2026-07-17
+
+### Hide the system bars so tablets stop clipping the app
+
+applyWindowInsets padded the content away from the status and navigation
+bars, so on a tablet in landscape the navigation bar ate a strip along the
+bottom - visible while recording the trailer. MainActivity now goes fully
+immersive like a video app: both bars are hidden and the WebView owns the
+whole screen, a swipe from the edge shows them transiently over the content,
+and onWindowFocusChanged re-hides them after the system brings them back.
+
+This changes every device, not just tablets: the status bar is now hidden in
+portrait too, matching the YouTube-style full-screen behaviour that was asked
+for.
+
 ## [1.1.22] — 2026-07-17
 
 ### Let the app rotate instead of locking it to portrait

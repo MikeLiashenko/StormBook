@@ -20,7 +20,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 /**
  * Обёртка StormBook: полноэкранный WebView, загружающий index.html из assets.
@@ -74,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
         webView = new WebView(this);
         setContentView(webView);
         applyWindowInsets(webView);
+        enterImmersiveMode();
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -148,6 +151,32 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
             return WindowInsetsCompat.CONSUMED;
         });
+    }
+
+    /**
+     * Иммерсивный полноэкранный режим (как в YouTube/играх): статус-бар и
+     * навигационная панель скрыты, контент занимает весь экран. Свайп от края
+     * временно показывает панели поверх контента (не сдвигая его), и они сами
+     * прячутся обратно — обычное поведение BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE.
+     * Это то же самое, что раньше «съедало» полосу снизу на планшете в альбоме:
+     * applyWindowInsets всё ещё отступает под displayCutout и клавиатуру, но
+     * insets от systemBars() теперь приходят нулевыми, пока панели скрыты.
+     */
+    private void enterImmersiveMode() {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), webView);
+        controller.setSystemBarsBehavior(
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        controller.hide(WindowInsetsCompat.Type.systemBars());
+    }
+
+    // Панели возвращаются системой при возврате фокуса окну (например, после
+    // сворачивания приложения) — прячем их обратно тем же способом.
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) enterImmersiveMode();
     }
 
     @Override
