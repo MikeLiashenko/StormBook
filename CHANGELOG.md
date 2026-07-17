@@ -4,6 +4,20 @@
 (PATCH = номер коммита), запись сюда добавляет hook `.githooks/post-commit`.
 Правки руками не потеряются — новые записи дописываются сверху.
 
+
+## [1.1.22] — 2026-07-17
+
+### Let the app rotate instead of locking it to portrait
+
+screenOrientation=portrait kept StormBook upright on every device, which
+reads as broken on a tablet, where landscape is the normal way to hold it.
+The activity already lists orientation|screenSize in configChanges, so it
+handles the rotation itself - the WebView is not recreated and no chat state
+is lost.
+
+The layout has only ever been looked at in a narrow portrait column, so
+landscape needs checking on a real device before this reaches production.
+
 ## [1.1.21] — 2026-07-16
 
 ### Retire the Cyrillic-path and OneDrive build workarounds
