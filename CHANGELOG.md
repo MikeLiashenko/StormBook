@@ -5,6 +5,23 @@
 Правки руками не потеряются — новые записи дописываются сверху.
 
 
+## [1.1.28] — 2026-07-19
+
+### Fix the ban check that was denying every non-admin write
+
+The strict rules gate most writes on a ban check that compares
+bans/<name>/until against now. For anyone who has never been banned that
+value is null, and comparing null to a number makes the whole rule fail, so
+the write was denied. Every path carrying the check - users, diaries, chats,
+market, groups, channels, tournaments, reports - was therefore closed to
+regular users, while the admin branch kept working, which is why it went
+unnoticed. New accounts ended up with a reserved callsign but no profile.
+
+The check now tests .exists() before comparing, and for users/diaries it
+looks the ban up directly by $name instead of going through uidToName.
+Verified against the live database: users, diaries and market writes return
+200 for a fresh non-admin account where they previously returned 401.
+
 ## [1.1.27] — 2026-07-17
 
 ### Show the StormBook icon and name at the top of the README
